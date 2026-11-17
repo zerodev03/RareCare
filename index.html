@@ -1,0 +1,3451 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>레어케어 증상 체크</title>
+<style>
+  /* ======================================================================
+     styles.css
+     ----------------------------------------------------------------------
+     이 파일은 디자인(색/간격/반응형 레이아웃)만 담당합니다. HTML 구조는
+     body.html, 동작은 app.js에 있습니다.
+
+     구조 안내:
+       1) :root { ... }            — 색상 등 "변수"를 한 곳에 모아둠
+       2) @media (prefers-color-scheme: dark) 및 :root[data-theme="dark"]
+                                    — 다크 모드일 때 위 변수들을 다른 색으로 교체
+       3) 이후 아래로 쭉           — 실제 화면 요소별 스타일 ("---- 이름 ----"
+                                    표시로 구간이 나뉘어 있음: header, 표,
+                                    위저드 단계별 화면, 리포트, 삼성서울병원
+                                    서랍(drawer) 등)
+     색을 하나 바꾸고 싶을 때는 보통 :root의 변수 값만 바꾸면 전체에 반영됩니다
+     (예: --accent를 바꾸면 포인트색 전체가 바뀜).
+     ====================================================================== */
+  @import url('https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=IBM+Plex+Sans+KR:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap');
+
+  /* 라이트 모드(기본) 색상/간격 변수들. --accent는 포인트색, --paper/--surface는
+     배경색, --ink/--muted는 글자색, --region-*은 거점병원 권역별 색입니다. */
+  :root {
+    --ink: #17232b;
+    --muted: #6b6558;
+    --paper: #f5f2ea;
+    --surface: #ffffff;
+    --surface-2: #efeade;
+    --line: #ded8c9;
+    --accent: #2c6a63;
+    --accent-strong: #1d4b46;
+    --accent-ink: #ffffff;
+    --gold: #a8752b;
+    --gold-soft: #f1e2c4;
+    --danger-soft: #fbe9e2;
+    --danger-ink: #8a4222;
+    --focus: #2c6a63;
+    --region-seoul: #b7d3ee;
+    --region-seoul-strong: #6c9fd4;
+    --region-gyeonggi: #b3e0bf;
+    --region-gyeonggi-strong: #5cb376;
+    --region-chungcheong: #f6cd9e;
+    --region-chungcheong-strong: #e3993f;
+    --region-honam: #d6c2ec;
+    --region-honam-strong: #a578d6;
+    --region-yeongnam: #f4c2d3;
+    --region-yeongnam-strong: #e685a6;
+    --tag-soft: #e7eff9;
+    --tag-ink: #375f96;
+    --bone: #9c6b3e;
+    --lime: #5f8a2f;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ink: #ece6d8;
+      --muted: #a39c8d;
+      --paper: #12181a;
+      --surface: #1a2226;
+      --surface-2: #202a2e;
+      --line: #2b3538;
+      --accent: #6cb6ab;
+      --accent-strong: #8fcac0;
+      --accent-ink: #0c1516;
+      --gold: #dcaa5c;
+      --gold-soft: #3a2f1c;
+      --danger-soft: #3a231b;
+      --danger-ink: #f0b294;
+      --focus: #6cb6ab;
+      --region-seoul: #4f7099;
+      --region-seoul-strong: #8ab4e0;
+      --region-gyeonggi: #497b5c;
+      --region-gyeonggi-strong: #7fd39a;
+      --region-chungcheong: #a97a3e;
+      --region-chungcheong-strong: #e3a75c;
+      --region-honam: #7a5f9e;
+      --region-honam-strong: #bc97e0;
+      --region-yeongnam: #a05f79;
+      --region-yeongnam-strong: #e396b3;
+      --tag-soft: #223140;
+      --tag-ink: #9cc0ec;
+      --bone: #d3a06c;
+      --lime: #a3d472;
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --ink: #ece6d8;
+    --muted: #a39c8d;
+    --paper: #12181a;
+    --surface: #1a2226;
+    --surface-2: #202a2e;
+    --line: #2b3538;
+    --accent: #6cb6ab;
+    --accent-strong: #8fcac0;
+    --accent-ink: #0c1516;
+    --gold: #dcaa5c;
+    --gold-soft: #3a2f1c;
+    --danger-soft: #3a231b;
+    --danger-ink: #f0b294;
+    --focus: #6cb6ab;
+    --region-seoul: #4f7099;
+    --region-seoul-strong: #8ab4e0;
+    --region-gyeonggi: #497b5c;
+    --region-gyeonggi-strong: #7fd39a;
+    --region-chungcheong: #a97a3e;
+    --region-chungcheong-strong: #e3a75c;
+    --region-honam: #7a5f9e;
+    --region-honam-strong: #bc97e0;
+    --region-yeongnam: #a05f79;
+    --region-yeongnam-strong: #e396b3;
+    --tag-soft: #223140;
+    --tag-ink: #9cc0ec;
+    --bone: #d3a06c;
+    --lime: #a3d472;
+  }
+
+  * { box-sizing: border-box; }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    scroll-behavior: smooth;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "IBM Plex Sans KR", "Apple SD Gothic Neo", sans-serif;
+    line-height: 1.6;
+  }
+
+  .page {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 0 24px 72px;
+  }
+
+  /* 아이패드 가로/큰 태블릿·데스크톱 폭에서는 컨테이너를 살짝 더 넓혀서
+     양옆 여백이 과하게 남지 않도록 합니다(세로 모드는 900px로도 이미 꽉 참). */
+  @media (min-width: 1024px) {
+    .page {
+      max-width: 980px;
+      padding: 0 32px 72px;
+    }
+  }
+
+  /* ---------- header ---------- */
+
+  .demo-badge {
+    position: fixed;
+    top: 14px;
+    right: 14px;
+    z-index: 50;
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--danger-ink);
+    background: var(--danger-soft);
+    border: 1px solid var(--danger-ink);
+    border-radius: 999px;
+    padding: 4px 12px;
+  }
+
+  @media (max-width: 480px) {
+    .demo-badge { top: 8px; right: 8px; font-size: 10px; padding: 3px 10px; }
+  }
+
+  .zebra-band {
+    height: 10px;
+    background-image: repeating-linear-gradient(
+      -45deg,
+      var(--ink) 0px, var(--ink) 6px,
+      var(--gold) 6px, var(--gold) 8px,
+      transparent 8px, transparent 16px
+    );
+    opacity: 0.55;
+  }
+
+  .zebra-mark {
+    width: 20px;
+    height: 20px;
+    border-radius: 5px;
+    flex: none;
+    background-image: repeating-linear-gradient(
+      -45deg,
+      var(--ink) 0px, var(--ink) 3px,
+      var(--gold) 3px, var(--gold) 4px,
+      transparent 4px, transparent 8px
+    );
+  }
+
+  header {
+    padding: 36px 0 28px;
+    border-bottom: 1px solid var(--line);
+    border-radius: 14px;
+    transition: background-color 0.2s ease-in-out;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    header:hover {
+      background-color: var(--surface-2);
+    }
+  }
+
+  header:active {
+    background-color: var(--surface-2);
+  }
+
+  .eyebrow {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  h1 {
+    font-family: "Source Serif 4", Georgia, serif;
+    font-weight: 700;
+    font-size: clamp(28px, 5vw, 36px);
+    margin: 12px 0 10px;
+    text-wrap: balance;
+  }
+
+  /* 태블릿 이상에서는 36px 상한을 조금 더 풀어서 넓은 화면에 맞게 키웁니다. */
+  @media (min-width: 768px) {
+    h1 { font-size: clamp(32px, 4vw, 42px); }
+  }
+
+  .made-by {
+    display: inline-block;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--gold);
+    background: var(--gold-soft);
+    border-radius: 999px;
+    padding: 5px 14px;
+    margin: 0 0 14px;
+    transition: transform 0.15s ease-in-out, box-shadow 0.2s ease-in-out;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .made-by:hover {
+      box-shadow: 0 2px 10px -3px var(--gold);
+    }
+  }
+
+  .made-by:active {
+    transform: scale(0.96);
+  }
+
+  .lede {
+    color: var(--muted);
+    font-size: 15px;
+    max-width: 62ch;
+    margin: 0;
+  }
+
+  /* "얼룩말(zebra)" 설명 문단 + 그림을 가로로 나란히 배치하는 영역.
+     PC/태블릿에서는 좌우로(글 왼쪽, 그림 오른쪽 140px), 모바일에서는
+     아래 @media (max-width: 600px)에서 세로로(글 위, 그림 아래 100px) 바뀝니다. */
+  .zebra-note-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 20px;
+    margin-top: 18px;
+  }
+
+  .zebra-note {
+    margin-top: 0;
+    font-size: 13.5px;
+    color: var(--muted);
+    border-left: 2px solid var(--gold);
+    padding-left: 12px;
+    max-width: 58ch;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .zebra-illustration {
+    flex: none;
+    width: 140px;
+    height: auto;
+    display: block;
+  }
+
+  @media (max-width: 600px) {
+    .zebra-note-row {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 14px;
+    }
+
+    .zebra-illustration {
+      width: 100px;
+      align-self: center;
+    }
+  }
+
+  /* ---------- disclaimer ---------- */
+
+  .disclaimer {
+    margin-top: 28px;
+    background: var(--danger-soft);
+    color: var(--danger-ink);
+    border-radius: 12px;
+    padding: 16px 20px;
+    font-size: 13.5px;
+    transition: transform 0.15s ease-in-out, box-shadow 0.2s ease-in-out;
+  }
+
+  .disclaimer strong { font-weight: 600; }
+
+  @media (hover: hover) and (pointer: fine) {
+    .disclaimer:hover {
+      box-shadow: 0 6px 16px -8px var(--danger-ink);
+    }
+  }
+
+  .disclaimer:active {
+    transform: scale(0.985);
+  }
+
+  /* ---------- symptom picker ---------- */
+
+  .picker {
+    margin-top: 44px;
+  }
+
+  .picker > h2, .results > h2, .mps-compare > h2 {
+    font-family: "Source Serif 4", serif;
+    font-size: 20px;
+    font-weight: 600;
+    margin: 0 0 6px;
+  }
+
+  .picker-sub {
+    color: var(--muted);
+    font-size: 13.5px;
+    margin: 0 0 24px;
+  }
+
+  /* ---------- 초진/정기검진 모드 토글 ---------- */
+  /* 아직 진단 전인 "초진" 가족과, 이미 진단받고 장기 ERT 중인 "정기검진"
+     환자/보호자가 쓸 체크리스트·결과·리포트를 한 번에 전환하는 2버튼
+     세그먼트 컨트롤입니다. */
+  .patient-mode-toggle {
+    display: flex;
+    gap: 10px;
+    margin: 18px 0 24px;
+  }
+
+  .mode-btn {
+    flex: 1 1 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    background: var(--surface);
+    color: var(--muted);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 10px 14px;
+    text-align: center;
+  }
+
+  .mode-btn-title {
+    font-weight: 700;
+    font-size: 14px;
+  }
+
+  .mode-btn-sub {
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+
+  /* 선택된 모드 버튼은 다른 "현재 단계/활성" 표시와 같은 톤(--accent)을 씁니다. */
+  .mode-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-ink);
+  }
+
+  .mode-btn.active .mode-btn-sub {
+    color: var(--accent-ink);
+    opacity: 0.85;
+  }
+
+  .mode-btn:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .mode-btn:not(.active):hover { background: var(--surface-2); }
+  }
+
+  @media (min-width: 768px) {
+    .mode-btn-title { font-size: 15px; }
+    .mode-btn-sub { font-size: 12.5px; }
+    .mode-btn { padding: 12px 16px; }
+  }
+
+  .header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 20px;
+  }
+
+  .mps-toggle {
+    background: transparent;
+    color: var(--gold);
+    border: 1px solid var(--gold);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 9px 18px;
+  }
+
+  /* 태블릿 이상에서는 손가락/펜슬 터치를 고려해 버튼을 조금 더 크고
+     여유 있게 키웁니다(마우스용 13px/9·18px → 터치용 14.5px/12·22px). */
+  @media (min-width: 768px) {
+    .header-actions { gap: 14px; }
+    .mps-toggle { font-size: 14.5px; padding: 12px 22px; }
+  }
+
+  .mps-toggle:hover { background: var(--gold-soft); }
+
+  .mps-toggle:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  #hospitalToggleBtn {
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+
+  #hospitalToggleBtn:hover { background: var(--surface-2); }
+
+  #lsdToggleBtn {
+    color: var(--accent-strong);
+    border-color: var(--accent-strong);
+  }
+
+  #lsdToggleBtn:hover { background: var(--surface-2); }
+
+  #skeletalToggleBtn {
+    color: var(--bone);
+    border-color: var(--bone);
+  }
+
+  #skeletalToggleBtn:hover { background: var(--surface-2); }
+
+  /* ---------- MPS comparison table ---------- */
+
+  .mps-compare {
+    margin-top: 28px;
+    padding: 22px 24px 24px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--gold);
+    border-radius: 16px;
+  }
+
+  .mps-compare-sub {
+    color: var(--muted);
+    font-size: 13.5px;
+    line-height: 1.6;
+    max-width: 68ch;
+    margin: 0 0 18px;
+  }
+
+  .table-scroll {
+    overflow-x: auto;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+  }
+
+  .table-scroll table {
+    width: 100%;
+    min-width: 980px;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  .mps-skeletal-col {
+    min-width: 200px;
+    white-space: normal;
+  }
+
+  /* 리소좀 축적 질환 / 골이형성증 표(3단)는 큰 화면(아이패드 가로 등)에서
+     불필요하게 가로 스크롤이 생기지 않도록 최소 너비를 풀어주고 셀 안에서 자연스럽게
+     줄바꿈되게 합니다. MPS 비교 표(6단)는 별도 규칙으로 아래에서 같은 방식으로 처리합니다. */
+  .lsd-section .table-scroll table,
+  .skeletal-section .table-scroll table {
+    min-width: 0;
+    table-layout: fixed;
+  }
+
+  .lsd-section .table-scroll td,
+  .lsd-section .table-scroll th,
+  .skeletal-section .table-scroll td,
+  .skeletal-section .table-scroll th {
+    white-space: normal;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+
+  .lsd-section .table-scroll th:nth-child(1),
+  .skeletal-section .table-scroll th:nth-child(1) {
+    width: 27%;
+  }
+  .lsd-section .table-scroll th:nth-child(2),
+  .skeletal-section .table-scroll th:nth-child(2) {
+    width: 31%;
+  }
+  .lsd-section .table-scroll th:nth-child(3),
+  .skeletal-section .table-scroll th:nth-child(3) {
+    width: 42%;
+  }
+
+  /* MPS 아형별 비교 표(6단, 유형/결핍 효소/축적 GAG/관절 양상/지능 예후/골격 증상)도
+     같은 이유로 아이패드 가로 폭 등 큰 화면에서 불필요한 가로 스크롤 없이 셀 안에서
+     자연스럽게 줄바꿈되도록 최소 너비를 풀고 컬럼별 비율을 지정합니다. */
+  .mps-compare .table-scroll table {
+    min-width: 0;
+    table-layout: fixed;
+  }
+
+  .mps-compare .table-scroll td,
+  .mps-compare .table-scroll th {
+    white-space: normal;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+
+  .mps-compare .table-scroll th:nth-child(1) { width: 12%; }
+  .mps-compare .table-scroll th:nth-child(2) { width: 12%; }
+  .mps-compare .table-scroll th:nth-child(3) { width: 17%; }
+  .mps-compare .table-scroll th:nth-child(4) { width: 13%; }
+  .mps-compare .table-scroll th:nth-child(5) { width: 16%; }
+  .mps-compare .table-scroll th:nth-child(6) { width: 15%; }
+  .mps-compare .table-scroll th:nth-child(7) { width: 15%; }
+
+  /* 좁은 모바일 화면에서는 컬럼을 계속 촘촘하게 줄이면 영문 효소명 등이 단어
+     중간에서 끊겨 읽기 어려우므로, 표에 최소 너비를 다시 주고 가로 스크롤로
+     보게 합니다(iPad 이상 큰 화면의 줄바꿈 레이아웃은 그대로 유지). */
+  @media (max-width: 600px) {
+    .lsd-section .table-scroll table,
+    .skeletal-section .table-scroll table {
+      min-width: 620px;
+    }
+    .mps-compare .table-scroll table {
+      min-width: 1350px;
+    }
+  }
+
+  /* 결핍 효소 열의 보조 설명(mps-sub)은 다른 열과 달리 노란색을 빼고 톤을 낮춥니다. */
+  .mps-compare .table-scroll tbody td:nth-child(2) .mps-sub {
+    color: var(--muted);
+  }
+
+  .table-scroll thead th {
+    text-align: left;
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--muted);
+    background: var(--surface-2);
+    padding: 10px 16px;
+    white-space: nowrap;
+  }
+
+  .table-scroll tbody td {
+    padding: 12px 16px;
+    border-top: 1px solid var(--line);
+    color: var(--ink);
+    vertical-align: top;
+  }
+
+  .table-scroll tbody tr:hover td { background: var(--surface-2); }
+
+  .mps-type { font-weight: 600; white-space: nowrap; }
+
+  .mps-sub {
+    display: block;
+    font-size: 11px;
+    color: var(--gold);
+    margin-top: 2px;
+  }
+
+  .mps-ratio {
+    display: block;
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .mps-highlight { color: var(--gold); font-weight: 500; }
+
+  .mps-compare-footnote {
+    margin: 14px 0 0;
+    font-size: 12.5px;
+    color: var(--muted);
+    text-decoration: underline;
+  }
+
+  /* MPS 비교 표 다크 모드 전용 보정: 카드 배경보다 한 단계 무거운 그레이 +
+     또렷한 테두리/헤더 대비 + term-tag 네온 톤. .mps-compare 안으로만 한정해
+     리소좀 축적 질환 표, 골이형성증 표, 거점병원 카드 스타일에는 영향 없음. */
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .mps-compare .table-scroll {
+      background: #10161a;
+      border-color: #3a4650;
+    }
+    :root:not([data-theme="light"]) .mps-compare .table-scroll thead th {
+      background: #1b262b;
+      color: #c9d4d8;
+    }
+    :root:not([data-theme="light"]) .mps-compare .table-scroll tbody td {
+      border-top-color: #33414a;
+    }
+    :root:not([data-theme="light"]) .mps-compare .table-scroll tbody tr:hover td {
+      background: #202c31;
+    }
+    :root:not([data-theme="light"]) .mps-compare .term-tag {
+      color: #8fd4ff;
+      text-shadow: 0 0 6px rgba(143, 212, 255, 0.35);
+    }
+    :root:not([data-theme="light"]) .mps-compare .term-tag.term-tag-gold {
+      color: #f2c574;
+      text-shadow: 0 0 6px rgba(242, 197, 116, 0.35);
+    }
+    :root:not([data-theme="light"]) .mps-compare .term-tag.term-tag-green {
+      color: #8fcac0;
+      text-shadow: 0 0 6px rgba(143, 202, 192, 0.35);
+    }
+    :root:not([data-theme="light"]) .mps-compare .term-tag.term-tag-purple {
+      color: #bc97e0;
+      text-shadow: 0 0 6px rgba(188, 151, 224, 0.35);
+    }
+  }
+
+  :root[data-theme="dark"] .mps-compare .table-scroll {
+    background: #10161a;
+    border-color: #3a4650;
+  }
+  :root[data-theme="dark"] .mps-compare .table-scroll thead th {
+    background: #1b262b;
+    color: #c9d4d8;
+  }
+  :root[data-theme="dark"] .mps-compare .table-scroll tbody td {
+    border-top-color: #33414a;
+  }
+  :root[data-theme="dark"] .mps-compare .table-scroll tbody tr:hover td {
+    background: #202c31;
+  }
+  :root[data-theme="dark"] .mps-compare .term-tag {
+    color: #8fd4ff;
+    text-shadow: 0 0 6px rgba(143, 212, 255, 0.35);
+  }
+  :root[data-theme="dark"] .mps-compare .term-tag.term-tag-gold {
+    color: #f2c574;
+    text-shadow: 0 0 6px rgba(242, 197, 116, 0.35);
+  }
+  :root[data-theme="dark"] .mps-compare .term-tag.term-tag-green {
+    color: #8fcac0;
+    text-shadow: 0 0 6px rgba(143, 202, 192, 0.35);
+  }
+  :root[data-theme="dark"] .mps-compare .term-tag.term-tag-purple {
+    color: #bc97e0;
+    text-shadow: 0 0 6px rgba(188, 151, 224, 0.35);
+  }
+
+  /* ---------- 희귀질환 거점병원 ---------- */
+
+  .hospital-section {
+    margin-top: 20px;
+    padding: 22px 24px 24px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--accent);
+    border-radius: 16px;
+  }
+
+  .hospital-section > h2 {
+    font-family: "Source Serif 4", serif;
+    font-size: 20px;
+    font-weight: 600;
+    margin: 0 0 6px;
+  }
+
+  .hospital-sub {
+    color: var(--muted);
+    font-size: 13.5px;
+    line-height: 1.6;
+    max-width: 68ch;
+    margin: 0 0 18px;
+  }
+
+  /* 진한 검정(기본 글자색 --ink) 강조 텍스트. 주변의 흐린 회색(--muted) 설명글과
+     대비되도록 진하게 굵은 글씨로 강조할 때 쓰는 범용 유틸리티 클래스. */
+  .text-strong-ink {
+    color: var(--ink);
+    font-weight: 700;
+  }
+
+  .hospital-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+  }
+
+  .hospital-region {
+    background: var(--surface-2);
+    border: 1.5px solid transparent;
+    border-radius: 12px;
+    padding: 14px 16px;
+    transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease, background-color 0.22s ease;
+  }
+
+  .hospital-region:hover,
+  .hospital-region:active,
+  .hospital-region:focus-within {
+    transform: translateY(-2px);
+    background: var(--surface);
+    box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.28);
+  }
+
+  /* 권역별 파스텔 포인트 테두리 */
+  .hospital-region.region-seoul { border-color: var(--region-seoul); }
+  .hospital-region.region-gyeonggi { border-color: var(--region-gyeonggi); }
+  .hospital-region.region-chungcheong { border-color: var(--region-chungcheong); }
+  .hospital-region.region-honam { border-color: var(--region-honam); }
+  .hospital-region.region-yeongnam { border-color: var(--region-yeongnam); }
+
+  .hospital-region.region-seoul:hover, .hospital-region.region-seoul:active, .hospital-region.region-seoul:focus-within { border-color: var(--region-seoul-strong); }
+  .hospital-region.region-gyeonggi:hover, .hospital-region.region-gyeonggi:active, .hospital-region.region-gyeonggi:focus-within { border-color: var(--region-gyeonggi-strong); }
+  .hospital-region.region-chungcheong:hover, .hospital-region.region-chungcheong:active, .hospital-region.region-chungcheong:focus-within { border-color: var(--region-chungcheong-strong); }
+  .hospital-region.region-honam:hover, .hospital-region.region-honam:active, .hospital-region.region-honam:focus-within { border-color: var(--region-honam-strong); }
+  .hospital-region.region-yeongnam:hover, .hospital-region.region-yeongnam:active, .hospital-region.region-yeongnam:focus-within { border-color: var(--region-yeongnam-strong); }
+
+  .hospital-region-name {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 8px;
+  }
+
+  .hospital-region ul {
+    margin: 0;
+    padding-left: 18px;
+    font-size: 13.5px;
+    line-height: 1.7;
+  }
+
+  .hospital-footnote {
+    margin: 18px 0 0;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+
+  .hospital-footnote a { color: var(--accent); }
+
+  .hospital-footnote .hospital-blue { color: var(--tag-ink); font-weight: 500; }
+
+  /* ---------- 리소좀 축적 질환 ---------- */
+
+  .lsd-section {
+    margin-top: 20px;
+    padding: 22px 24px 24px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--accent-strong);
+    border-radius: 16px;
+  }
+
+  .lsd-section > h2 {
+    font-family: "Source Serif 4", serif;
+    font-size: 20px;
+    font-weight: 600;
+    margin: 0 0 6px;
+  }
+
+  .lsd-sub {
+    color: var(--muted);
+    font-size: 13.5px;
+    line-height: 1.6;
+    max-width: 68ch;
+    margin: 0 0 18px;
+  }
+
+  .lsd-sub .lsd-ert { color: var(--gold); text-decoration: underline; }
+
+  .lsd-footnote {
+    margin: 14px 0 0;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+
+  /* ---------- 골이형성증 ---------- */
+
+  .skeletal-section {
+    margin-top: 20px;
+    padding: 22px 24px 24px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--bone);
+    border-radius: 16px;
+  }
+
+  .skeletal-section > h2 {
+    font-family: "Source Serif 4", serif;
+    font-size: 20px;
+    font-weight: 600;
+    margin: 0 0 6px;
+  }
+
+  .skeletal-sub {
+    color: var(--muted);
+    font-size: 13.5px;
+    line-height: 1.6;
+    max-width: 68ch;
+    margin: 0 0 18px;
+  }
+
+  .skeletal-footnote {
+    margin: 14px 0 0;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+
+  /* term-tag: 효소명·약물명 같은 전문 용어를 표시하는 기본(파란색) 스타일.
+     아래 term-tag-gold/green/purple은 여기에 "추가로" 덧붙는 색상 변형 클래스로,
+     MPS 비교표의 (ERT)치료 칸에서 약물마다 다른 색을 주기 위해 씁니다
+     (예: class="term-tag term-tag-gold" → 기본 모양 + 금색 글자).
+     새 색을 추가하려면: 1) 아래에 .term-tag.term-tag-새이름 규칙 추가,
+     2) 다크 모드 두 군데(546번대, 578번대 근처)에도 같은 이름으로 추가. */
+  .term-tag {
+    display: inline-block;
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--tag-ink);
+    background: transparent;
+    padding: 0;
+  }
+
+  /* 한 셀 안에 영문 용어(term-tag) + 한글 표기(mps-sub) 쌍이 여러 개 있을 때,
+     쌍끼리 구분되도록 다음 쌍의 term-tag 위에 여백을 둡니다. */
+  .mps-sub + .term-tag {
+    margin-top: 8px;
+  }
+
+  /* 2형(헌터 증후군) 치료제 - 금색 */
+  .term-tag.term-tag-gold {
+    color: var(--gold);
+    background: transparent;
+  }
+
+  /* 4A형(모르키오 A형) 치료제 - 초록색 */
+  .term-tag.term-tag-green {
+    color: var(--accent-strong);
+    background: transparent;
+  }
+
+  /* 6형(마로토-라미 증후군) 치료제 - 보라색 */
+  .term-tag.term-tag-purple {
+    color: var(--region-honam-strong);
+    background: transparent;
+  }
+
+  .group-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 20px;
+    margin-bottom: 28px;
+  }
+
+  /* 태블릿 이상에서는 카테고리 박스를 한 줄 전체 너비로 펼쳐서,
+     안쪽 칩 격자가 좁은 칸에 눌리지 않고 3~4열로 널찍하게 배치되게 합니다. */
+  @media (min-width: 768px) {
+    .group-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  fieldset {
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 18px 20px 20px;
+    margin: 0;
+    background: var(--surface);
+  }
+
+  legend {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 4px;
+    padding: 0 4px;
+  }
+
+  .chip-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 10px;
+  }
+
+  /* 태블릿 이상 넓은 화면(아이패드 시연 등)에서는 촘촘한 줄바꿈 대신
+     3~4열의 균형 잡힌 격자로 널찍하게 배치합니다. */
+  @media (min-width: 768px) {
+    .chip-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+    .chip-grid .chip {
+      display: block;
+    }
+    .chip-grid .chip span {
+      width: 100%;
+      box-sizing: border-box;
+      justify-content: center;
+      /* 터치 타겟을 넉넉하게: 모바일 8px·14px/13.5px → 태블릿 11px·16px/14px */
+      padding: 11px 16px;
+      font-size: 14px;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .chip-grid {
+      grid-template-columns: repeat(4, 1fr);
+    }
+  }
+
+  .chip {
+    position: relative;
+  }
+
+  .chip input {
+    position: absolute;
+    opacity: 0;
+    inset: 0;
+    cursor: pointer;
+    margin: 0;
+  }
+
+  .chip span {
+    display: inline-flex;
+    align-items: center;
+    padding: 8px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--paper);
+    font-size: 13.5px;
+    color: var(--ink);
+    transition: all 0.2s ease-in-out;
+  }
+
+  .chip input:checked + span {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-ink);
+  }
+
+  .chip input:focus-visible + span {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  .chip:hover span {
+    border-color: var(--accent);
+  }
+
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 20px 0 6px;
+    flex-wrap: wrap;
+  }
+
+  button {
+    font-family: "IBM Plex Sans KR", sans-serif;
+    font-weight: 600;
+    font-size: 15px;
+    border-radius: 8px;
+    padding: 12px 22px;
+    cursor: pointer;
+  }
+
+  /* 태블릿 이상에서는 일반 버튼(초기화, 결과 보기, 이전/다음 등)도
+     터치하기 편하도록 살짝 더 크게. */
+  @media (min-width: 768px) {
+    button { font-size: 15.5px; padding: 14px 26px; }
+  }
+
+  button#resetBtn {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--line);
+  }
+
+  button#resetBtn:hover {
+    border-color: var(--danger-ink);
+    color: var(--danger-ink);
+  }
+
+  button:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  /* ---------- wizard (step-by-step) ---------- */
+
+  .step-indicator {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 44px 0 32px;
+  }
+
+  .step-dot {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .step-dot span:first-child {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--surface-2);
+    color: var(--muted);
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 12.5px;
+    flex-shrink: 0;
+  }
+
+  .step-dot.active { color: var(--ink); }
+
+  .step-dot.active span:first-child {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+
+  .step-dot.done span:first-child {
+    background: var(--accent-strong);
+    color: var(--accent-ink);
+  }
+
+  .step-line {
+    flex: 1;
+    height: 1px;
+    background: var(--line);
+    min-width: 16px;
+  }
+
+  @media (max-width: 420px) {
+    .step-indicator { gap: 3px; }
+    .step-dot { gap: 4px; font-size: 11px; }
+    .step-dot span:first-child { width: 20px; height: 20px; font-size: 10.5px; }
+    .step-line { min-width: 4px; }
+  }
+
+  .wizard-step { margin-top: 0; }
+
+  .wizard-nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+    margin-top: 32px;
+    padding-top: 24px;
+    border-top: 1px solid var(--line);
+    flex-wrap: wrap;
+  }
+
+  .wizard-next {
+    background: var(--accent);
+    color: var(--accent-ink);
+    border: none;
+    margin-left: auto;
+  }
+
+  .wizard-next:hover { background: var(--accent-strong); }
+
+  .wizard-next:disabled {
+    background: var(--surface-2);
+    color: var(--muted);
+    cursor: not-allowed;
+  }
+
+  .wizard-next:disabled:hover { background: var(--surface-2); }
+
+  .wizard-prev {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--line);
+  }
+
+  .wizard-prev:hover { border-color: var(--accent); color: var(--accent); }
+
+  .selected-count {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 13px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    margin-left: auto;
+  }
+
+  /* ---------- results ---------- */
+
+  .results {
+    margin-top: 52px;
+  }
+
+  .results-sub {
+    color: var(--muted);
+    font-size: 13.5px;
+    margin: 0 0 8px;
+  }
+
+  .dept-note {
+    color: var(--muted);
+    font-size: 12.5px;
+    margin: 0 0 24px;
+  }
+
+  /* 초진 모드 전용 안심 문구 배너. 과도한 공포감을 낮추기 위해 경고(danger)
+     톤이 아닌 따뜻한 gold 톤을 씁니다. */
+  .first-visit-reassurance {
+    background: var(--gold-soft);
+    color: var(--ink);
+    border-radius: 12px;
+    padding: 14px 18px;
+    font-size: 13.5px;
+    line-height: 1.6;
+    margin: 0 0 18px;
+  }
+
+  .first-visit-reassurance strong {
+    color: var(--gold);
+  }
+
+  /* 모바일과 아이패드 세로(좁은 폭)에서는 카드가 세로로 쌓이면 화면을
+     너무 많이 차지하므로 부드러운 가로 스크롤 + 스냅으로 한 장씩
+     넘겨보게 하고, 아이패드 세로 이상 넓은 화면(min-width: 768px)에서는
+     스크롤 없이 2열 바둑판형 격자로 한눈에 비교할 수 있게 합니다. */
+  .result-list {
+    display: flex;
+    flex-direction: row;
+    gap: 16px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 10px;
+    scroll-padding: 0 4px;
+  }
+
+  .result-list .disease-card {
+    flex: 0 0 82%;
+    scroll-snap-align: center;
+  }
+
+  @media (min-width: 768px) {
+    .result-list {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      overflow-x: visible;
+      overflow-y: visible;
+      scroll-snap-type: none;
+      padding-bottom: 0;
+    }
+    .result-list .disease-card {
+      flex: unset;
+      scroll-snap-align: none;
+    }
+  }
+
+  .disease-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 22px 24px;
+  }
+
+  .disease-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+
+  .disease-name {
+    font-family: "Source Serif 4", serif;
+    font-weight: 600;
+    font-size: 17.5px;
+  }
+
+  .disease-name .en {
+    font-family: "IBM Plex Sans KR", sans-serif;
+    font-weight: 400;
+    font-size: 12.5px;
+    color: var(--muted);
+    margin-left: 8px;
+  }
+
+  .score-tag {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--gold);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .meter-track {
+    height: 6px;
+    background: var(--surface-2);
+    border-radius: 999px;
+    margin: 14px 0 16px;
+    overflow: hidden;
+  }
+
+  .meter-fill {
+    height: 100%;
+    background: var(--gold);
+    border-radius: 999px;
+  }
+
+  .disease-category {
+    display: inline-block;
+    font-size: 11.5px;
+    letter-spacing: 0.03em;
+    color: var(--accent);
+    background: var(--surface-2);
+    border-radius: 999px;
+    padding: 3px 10px;
+    margin: 0 12px 12px 0;
+  }
+
+  .dept-tag {
+    display: block;
+    font-size: 12.5px;
+    color: var(--muted);
+    margin: 0 0 14px;
+  }
+
+  .disease-rank {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--surface-2);
+    color: var(--muted);
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 12px;
+    margin-right: 8px;
+    vertical-align: middle;
+  }
+
+  .lsd-tag {
+    display: inline-block;
+    font-size: 11.5px;
+    letter-spacing: 0.03em;
+    color: var(--accent-strong);
+    background: transparent;
+    border: 1px solid var(--accent);
+    border-radius: 999px;
+    padding: 2px 10px;
+    margin: 0 8px 12px 0;
+  }
+
+  .skeletal-tag {
+    display: inline-block;
+    font-size: 11.5px;
+    letter-spacing: 0.03em;
+    color: var(--bone);
+    background: transparent;
+    border: 1px solid var(--bone);
+    border-radius: 999px;
+    padding: 2px 10px;
+    margin: 0 0 12px;
+  }
+
+  /* 카테고리/리소좀/골이형성증 배지가 화면 폭이 좁을 때 아래로 지저분하게
+     줄바꿈되지 않도록 한 줄로 두고 부드럽게 가로 스크롤되게 합니다.
+     스크롤바는 시각적으로 숨깁니다. */
+  .tag-row {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 8px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    margin: 0 0 12px;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .tag-row::-webkit-scrollbar {
+    display: none;
+  }
+
+  .tag-row .disease-category,
+  .tag-row .lsd-tag,
+  .tag-row .skeletal-tag {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    margin: 0;
+  }
+
+  .disease-note {
+    font-size: 14px;
+    line-height: 1.65;
+    margin: 0 0 14px;
+    color: var(--ink);
+  }
+
+  .matched-line {
+    font-size: 12.5px;
+    color: var(--muted);
+    padding-top: 12px;
+    border-top: 1px dashed var(--line);
+  }
+
+  .matched-line b {
+    color: var(--ink);
+    font-weight: 500;
+  }
+
+  .empty-state {
+    font-size: 13.5px;
+    color: var(--muted);
+    padding: 24px;
+    text-align: center;
+    border: 1px dashed var(--line);
+    border-radius: 14px;
+  }
+
+  /* ---------- SMC 다학제(MDT) 다양성 가이드 ---------- */
+  /* 참고 결과 중 점수가 가장 높은 MPS 아형이 있을 때만 나타나는 카드.
+     report-card와 같은 "좌측 강조 테두리" 톤을 쓰되 색만 --accent로
+     구분해서, 참고 결과 안에서도 눈에 띄게 합니다. */
+  .mdt-guide {
+    margin-top: 20px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--accent);
+    border-radius: 16px;
+    padding: 20px 22px;
+  }
+
+  .mdt-guide-header {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin-bottom: 8px;
+  }
+
+  .mdt-guide-badge {
+    display: inline-flex;
+    align-items: center;
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    color: var(--accent-ink);
+    background: var(--accent);
+    border-radius: 999px;
+    padding: 3px 10px;
+    white-space: nowrap;
+  }
+
+  .mdt-guide-disease {
+    font-family: "Source Serif 4", serif;
+    font-weight: 600;
+    font-size: 15px;
+  }
+
+  .mdt-guide-summary {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.6;
+    margin: 0 0 14px;
+  }
+
+  .mdt-dept-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .mdt-dept-chip {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 2px;
+    background: var(--surface-2);
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+
+  .mdt-dept-chip b { font-size: 13.5px; }
+
+  .mdt-dept-role {
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+
+  /* ---------- 초진 전용 "다학제(MDT) 내비게이션 타임라인" ---------- */
+  /* mdt-guide와 같은 "카드" 톤을 쓰되, 좌측 강조선만 --accent-strong으로
+     바꿔서 "조합 가이드"와는 다른 "순서 가이드"라는 걸 구분해줍니다. */
+  .mdt-timeline {
+    margin-top: 20px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--accent-strong);
+    border-radius: 16px;
+    padding: 20px 22px;
+  }
+
+  .mdt-timeline-badge {
+    display: inline-flex;
+    align-items: center;
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    color: var(--accent-ink);
+    background: var(--accent-strong);
+    border-radius: 999px;
+    padding: 3px 10px;
+  }
+
+  .mdt-timeline-sub {
+    color: var(--muted);
+    font-size: 13px;
+    margin: 10px 0 20px;
+  }
+
+  .mdt-timeline-steps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .mdt-timeline-step {
+    position: relative;
+    display: flex;
+    gap: 14px;
+    padding-bottom: 22px;
+  }
+
+  .mdt-timeline-step:last-child { padding-bottom: 0; }
+
+  .mdt-timeline-step-num {
+    position: relative;
+    z-index: 1;
+    flex: none;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--accent-strong);
+    color: var(--accent-ink);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: "IBM Plex Mono", monospace;
+    font-weight: 600;
+    font-size: 13px;
+  }
+
+  /* 모바일/좁은 화면에서는 번호 아래로 이어지는 세로 선으로 "순서"를 표현 */
+  .mdt-timeline-step:not(:last-child)::before {
+    content: "";
+    position: absolute;
+    left: 14px;
+    top: 30px;
+    bottom: 0;
+    width: 2px;
+    background: var(--line);
+  }
+
+  .mdt-timeline-step-body { flex: 1; padding-top: 3px; }
+
+  .mdt-timeline-step-dept {
+    font-family: "Source Serif 4", serif;
+    font-weight: 600;
+    font-size: 15px;
+  }
+
+  .mdt-timeline-step-role {
+    font-size: 11.5px;
+    color: var(--accent-strong);
+    font-weight: 600;
+    margin: 2px 0 6px;
+  }
+
+  .mdt-timeline-step-desc {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.6;
+    margin: 0;
+  }
+
+  /* 아이패드/태블릿 이상 넓은 화면에서는 세로 목록 대신 가로로 이어지는
+     흐름도(Step 1 → 2 → 3 → 4)로 전환해서 "반응형 스텝 바"를 구현합니다. */
+  @media (min-width: 768px) {
+    .mdt-timeline-steps {
+      flex-direction: row;
+      align-items: flex-start;
+    }
+
+    .mdt-timeline-step {
+      flex: 1;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding-bottom: 0;
+      padding-right: 14px;
+    }
+
+    .mdt-timeline-step:last-child { padding-right: 0; }
+
+    .mdt-timeline-step:not(:last-child)::before {
+      left: 50%;
+      top: 14px;
+      bottom: auto;
+      width: 100%;
+      height: 2px;
+    }
+
+    .mdt-timeline-step-body { padding-top: 10px; }
+  }
+
+  /* ---------- doctor report ---------- */
+
+  .report {
+    margin-top: 52px;
+  }
+
+  .report-sub {
+    color: var(--muted);
+    font-size: 13.5px;
+    margin: 0 0 20px;
+  }
+
+  /* 다학제(MDT) 요약 문구 + 분과별 체크 영역. report-header 바로 아래,
+     report-body(환자 정보/후보 질환 2분할 영역) 위쪽에 들어가서, 여러 과
+     선생님이 제일 먼저 보는 "요약"으로 기능합니다. */
+  .mdt-report-banner {
+    background: var(--surface-2);
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin: 0 0 18px;
+  }
+
+  .mdt-report-summary {
+    font-size: 13.5px;
+    line-height: 1.6;
+    margin: 0 0 10px;
+    color: var(--ink);
+  }
+
+  .mdt-dept-checklist {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 16px;
+  }
+
+  .mdt-check-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    color: var(--ink);
+  }
+
+  /* 실제 체크박스가 아니라, 종이로 인쇄했을 때 손으로 체크할 수 있도록
+     그려둔 빈 네모(☐) 모양입니다. */
+  .mdt-check-box {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border: 1.5px solid var(--muted);
+    border-radius: 3px;
+    flex: none;
+  }
+
+  /* 초진 전용 리포트의 "다학제(MDT) 검사 순서 가이드" 목록. 여러 과
+     선생님이 10초 안에 스캔할 수 있도록 흐린 --muted가 아닌 진한 --ink로
+     가독성을 유지합니다. */
+  .mdt-report-timeline-list {
+    margin: 0;
+    padding-left: 0;
+    list-style: none;
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--ink);
+  }
+
+  .mdt-report-timeline-list li {
+    padding: 8px 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .mdt-report-timeline-list li:first-child {
+    border-top: none;
+    padding-top: 0;
+  }
+
+  .mdt-report-timeline-list b {
+    color: var(--ink);
+  }
+
+  .report-card {
+    margin-top: 0;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--accent);
+    border-radius: 16px;
+    padding: 24px 26px;
+  }
+
+  .report-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 18px;
+  }
+
+  .report-title {
+    font-family: "Source Serif 4", serif;
+    font-weight: 600;
+    font-size: 16.5px;
+  }
+
+  .report-kicker {
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-top: 3px;
+    letter-spacing: 0.02em;
+  }
+
+  .report-date {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  /* 아이패드 가로 등 넓은 화면에서는 좌측(환자 정보·증상) / 우측(후보 질환·소견)
+     2분할 레이아웃으로, 좁은 화면에서는 위아래로 쌓이게 합니다. */
+  .report-body {
+    display: block;
+  }
+
+  .report-col + .report-col {
+    margin-top: 28px;
+  }
+
+  @media (min-width: 1024px) {
+    .report-body {
+      display: grid;
+      grid-template-columns: minmax(220px, 320px) 1fr;
+      gap: 32px;
+      align-items: start;
+    }
+    .report-col + .report-col {
+      margin-top: 0;
+    }
+  }
+
+  .report-block { margin-bottom: 18px; }
+
+  .patient-summary-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+  }
+
+  .patient-summary-table th,
+  .patient-summary-table td {
+    text-align: left;
+    vertical-align: top;
+    padding: 10px 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .patient-summary-table tr:first-child th,
+  .patient-summary-table tr:first-child td {
+    border-top: none;
+  }
+
+  .patient-summary-table th {
+    width: 108px;
+    flex: none;
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 11px;
+    letter-spacing: 0.03em;
+    color: var(--muted);
+    font-weight: 500;
+    padding-right: 10px;
+  }
+
+  .patient-summary-table td {
+    color: var(--ink);
+    line-height: 1.6;
+  }
+
+  .report-label {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+
+  .report-symptoms {
+    font-size: 14px;
+    line-height: 1.7;
+  }
+
+  .report-list {
+    margin: 0;
+    padding-left: 0;
+    list-style: none;
+    font-size: 13.5px;
+  }
+
+  .report-list li {
+    padding: 13px 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .report-list li:first-child {
+    border-top: none;
+    padding-top: 0;
+  }
+
+  .report-list .report-en {
+    color: var(--muted);
+    font-size: 12px;
+    margin-left: 4px;
+  }
+
+  .report-item-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    margin-bottom: 5px;
+  }
+
+  .report-rank-badge {
+    display: inline-flex;
+    align-items: center;
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--accent-ink);
+    background: var(--accent);
+    border-radius: 999px;
+    padding: 3px 10px;
+  }
+
+  .report-list li:nth-child(n+2) .report-rank-badge {
+    color: var(--ink);
+    background: var(--surface-2);
+  }
+
+  .report-item-name { font-size: 14.5px; }
+
+  .report-item-score {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--accent-strong);
+    white-space: nowrap;
+  }
+
+  .report-item-meta {
+    color: var(--muted);
+    font-size: 12.5px;
+    line-height: 1.6;
+    margin-top: 4px;
+  }
+
+  .report-item-symptoms {
+    font-size: 12.5px;
+    line-height: 1.6;
+    margin-top: 4px;
+  }
+
+  .report-item-tag {
+    display: inline-block;
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 10px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    border: 1px solid currentColor;
+    margin-left: 8px;
+    vertical-align: middle;
+  }
+
+  .report-disclaimer {
+    font-size: 12.5px;
+    color: var(--danger-ink);
+    background: var(--danger-soft);
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin: 22px 0 0;
+  }
+
+  .print-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: var(--accent);
+    color: var(--accent-ink);
+    border: none;
+    font-size: 13px;
+    padding: 9px 16px;
+    white-space: nowrap;
+  }
+
+  .print-btn svg {
+    width: 15px;
+    height: 15px;
+    flex: none;
+  }
+
+  .print-btn:hover { background: var(--accent-strong); }
+
+  /* ---------- 초진 전용 "예비 스캔 리포트" ---------- */
+  /* .report-card 스타일은 그대로 물려받고, 테두리 색만 gold로 바꿔서
+     "조기 선별용"이라는 느낌을 시각적으로 구분해줍니다. */
+  .first-visit-report {
+    border-left-color: var(--gold);
+  }
+
+  .first-visit-reassurance-report {
+    background: var(--gold-soft);
+    color: var(--ink);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 13px;
+    line-height: 1.6;
+    margin: 0 0 18px;
+  }
+
+  .first-visit-reassurance-report strong {
+    color: var(--gold);
+  }
+
+  .first-visit-dept-list {
+    margin: 0;
+    font-size: 14.5px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .first-visit-mps-flag {
+    color: var(--gold);
+  }
+
+  @media print {
+    body * { visibility: hidden; }
+    .report-card, .report-card * { visibility: visible; }
+    .report-card {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      border: none;
+      box-shadow: none;
+    }
+    .print-btn { display: none; }
+  }
+
+  footer {
+    margin-top: 56px;
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  footer a { color: var(--accent); }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .disease-card { animation: rise 0.2s ease both; }
+  }
+
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* 삼성서울병원 라인 (장식 효과 없음, 평범한 링크 스타일) */
+  .hospital-item { position: relative; }
+
+  #samsungHospital {
+    position: relative;
+    background: transparent;
+    border: none;
+    margin: -3px -8px;
+    padding: 3px 8px;
+    font: inherit;
+    text-align: left;
+    border-radius: 6px;
+    color: var(--region-seoul-strong);
+    font-weight: 600;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  #samsungHospital:hover,
+  #samsungHospital:active,
+  #samsungHospital.drawer-open {
+    cursor: pointer;
+  }
+
+  #samsungHospital:focus-visible {
+    outline: 2px solid var(--region-seoul-strong);
+    outline-offset: 3px;
+  }
+
+  /* 삼성서울병원 전용 상세 정보 사이드바 (우측 슬라이드) */
+  .samsung-drawer-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(23, 35, 43, 0.32);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.28s ease;
+    z-index: 190;
+  }
+
+  .samsung-drawer-backdrop.open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .samsung-drawer {
+    position: fixed;
+    top: 0;
+    right: 0;
+    height: 100%;
+    width: min(380px, 88vw);
+    background: var(--surface);
+    border-left: 1px solid var(--line);
+    box-shadow: -16px 0 36px -18px rgba(23, 35, 43, 0.4);
+    padding: 26px 24px;
+    overflow-y: auto;
+    transform: translateX(100%);
+    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    z-index: 200;
+  }
+
+  .samsung-drawer.open {
+    transform: translateX(0);
+  }
+
+  .samsung-drawer-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 18px;
+  }
+
+  .samsung-drawer-eyebrow {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 11px;
+    letter-spacing: 0.03em;
+    color: var(--region-seoul-strong);
+    margin-bottom: 4px;
+  }
+
+  .samsung-drawer-title {
+    font-family: "Source Serif 4", serif;
+    font-weight: 600;
+    font-size: 19px;
+  }
+
+  .samsung-drawer-close {
+    flex: none;
+    width: 30px;
+    height: 30px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1;
+    cursor: pointer;
+    transition: background-color 0.2s ease-in-out, color 0.2s ease-in-out;
+  }
+
+  .samsung-drawer-close:hover {
+    background: var(--line);
+    color: var(--ink);
+  }
+
+  .samsung-drawer-list {
+    margin: 0 0 20px;
+  }
+
+  .samsung-drawer-row {
+    padding: 14px 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .samsung-drawer-row:first-child {
+    border-top: none;
+    padding-top: 0;
+  }
+
+  .samsung-drawer-row dt {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 11px;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+
+  .samsung-drawer-row dd {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.65;
+    color: var(--ink);
+  }
+
+  .samsung-drawer-row dd .drawer-blue {
+    color: var(--tag-ink);
+    font-weight: 600;
+  }
+
+  .samsung-drawer-row dd a {
+    color: var(--tag-ink);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  .samsung-drawer-row dd a:hover,
+  .samsung-drawer-row dd a:focus-visible {
+    color: var(--region-seoul-strong);
+  }
+
+  .samsung-drawer-note {
+    font-size: 12px;
+    line-height: 1.7;
+    color: var(--muted);
+    background: var(--surface-2);
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .samsung-drawer, .samsung-drawer-backdrop { transition: none; }
+  }
+
+</style>
+</head>
+<body>
+
+
+
+<!--
+  body.html
+  ----------------------------------------------------------------------
+  이 파일은 페이지 내용(구조)만 담당합니다. 디자인은 styles.css, 동작(클릭했을 때
+  일어나는 일)은 app.js, 질환/증상 데이터는 diseases-data.js에 있습니다.
+  전체 흐름: header(소개+얼룩말 설명) → main(설명 섹션들 + 3단계 위저드) → footer
+-->
+<div class="demo-badge">DEMO</div>
+<div class="zebra-band" aria-hidden="true"></div>
+
+<div class="page">
+  <!-- 상단 헤더: 제목, 한 줄 소개, "얼룩말" 비유 설명, 그리고 아래 설명 섹션들을
+       열고 닫는 토글 버튼들이 들어있습니다. -->
+  <header>
+    <div class="eyebrow"><span class="zebra-mark" aria-hidden="true"></span>Rare Care · Claude Artifact</div>
+    <h1>레어케어 증상 체크</h1>
+    <p class="made-by">이 앱은 뮤코다당증 4A형(MPS IVA) 환자 당사자가 직접 만들었습니다.</p>
+    <p class="lede">해당하는 증상을 고르면, 기록해둔 희귀질환 20종과 얼마나 겹치는지 계산해서 참고 목록으로 보여드려요.</p>
+    <div class="zebra-note-row">
+      <p class="zebra-note">"말발굽 소리를 들으면 말을 떠올려라, 얼룩말을 떠올리지 마라" — 흔한 병만 의심하다 놓치기 쉬운 진단이라는 뜻으로, 희귀질환 커뮤니티는 스스로를 <b>얼룩말(zebra)</b>이라 부릅니다.</p>
+      <img class="zebra-illustration" src="data:image/png;base64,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" alt="줄무늬가 있는 얼룩말 일러스트" width="280" height="187" loading="lazy">
+    </div>
+    <!-- 이 버튼들을 누르면 app.js가 aria-controls에 적힌 id를 가진 섹션의
+         hidden 속성을 켰다 껐다 하면서 보여주거나 숨깁니다. -->
+    <div class="header-actions">
+      <button id="mpsToggleBtn" class="mps-toggle" type="button" aria-expanded="false" aria-controls="mpsCompare">MPS 아형별 비교 보기</button>
+      <button id="hospitalToggleBtn" class="mps-toggle" type="button" aria-expanded="false" aria-controls="hospitalSection">희귀질환 거점병원 보기</button>
+      <button id="lsdToggleBtn" class="mps-toggle" type="button" aria-expanded="false" aria-controls="lsdSection">리소좀 축적 질환 보기</button>
+      <button id="skeletalToggleBtn" class="mps-toggle" type="button" aria-expanded="false" aria-controls="skeletalSection">골이형성증 보기</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- 의학적 진단이 아니라는 안내 문구. 항상 보이는 영역입니다. -->
+    <section class="disclaimer">
+      ⚠️ <strong>이 결과는 의학적 진단이 아닙니다.</strong> 미리 정리해둔 증상 목록과 겹치는 정도를 계산한 참고용 데모이며, 실제 건강 문제는 반드시 의료 전문가와 상담하세요.
+    </section>
+
+    <!-- MPS(뮤코다당증) 아형별 비교표. 기본은 hidden(숨김) 상태이며, 위의
+         "MPS 아형별 비교 보기" 버튼을 누르면 app.js가 보여줍니다.
+         표는 7개 열(유형/비율, 결핍 효소, 축적 GAG, 지능 예후, 질환의 시작,
+         질환 증상, (ERT)치료)과 5개 행(MPS 1·2·3·4A·6형)으로 되어 있고,
+         열 너비 비율은 styles.css의 .mps-compare th:nth-child(N) 규칙이 정합니다. -->
+    <section class="mps-compare" id="mpsCompare" hidden>
+      <h2>뮤코다당증(MPS)</h2>
+      <p class="mps-compare-sub">이 데모가 특히 자세히 다루는 질환군입니다. 같은 "뮤코다당증"이라는 이름을 쓰지만, 어떤 효소가 부족한지에 따라 관절이 뻣뻣해지는지 반대로 과하게 유연해지는지, 지능이 유지되는지까지 갈립니다.</p>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>유형/비율</th>
+              <th>결핍 효소</th>
+              <th>축적 GAG</th>
+              <th>지능 예후</th>
+              <th>질환의 시작</th>
+              <th>질환 증상</th>
+              <th>(ERT)치료</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="mps-type" data-label="유형/비율"><span class="td-val">1형(MPS I)<span class="mps-sub">헐러·샤이에·헐러-샤이에 증후군</span><span class="mps-ratio">약 15.3%</span></span></td>
+              <td data-label="결핍 효소"><span class="td-val"><span class="term-tag">IDUA</span><span class="mps-sub">α-L-iduronidase / 알파-L-아이두로니다아제</span></span></td>
+              <td data-label="축적 GAG"><span class="td-val"><span class="term-tag">Dermatan sulfate(DS)</span><span class="mps-sub">더마탄황산(DS)</span><span class="term-tag">Heparan sulfate(HS)</span><span class="mps-sub">헤파란황산(HS)</span></span></td>
+              <td class="mps-highlight" data-label="지능 예후"><span class="td-val">중증형 저하 · 경증형(샤이에) 정상</span></td>
+              <td data-label="질환의 시작"><span class="td-val">헐러형: 생후 1년 이내 · 샤이에형: 5세 이후 · 헐러-샤이에형: 3~8세</span></td>
+              <td data-label="질환 증상"><span class="td-val">각막 혼탁, 목 경직, 굵어진 얼굴 특징, 거친 머리카락, 큰 혀, 지적 장애, 심장 질환, 청력·시력 저하, 서혜부·배꼽 탈장, 수면 무호흡, 뇌의 체액 축적</span></td>
+              <td data-label="(ERT)치료"><span class="td-val">증상 완화, <span class="term-tag">라로니다제</span> ERT, 줄기세포 or 골수 이식</span></td>
+            </tr>
+            <tr>
+              <td class="mps-type" data-label="유형/비율"><span class="td-val">2형(MPS II)<span class="mps-sub">헌터 증후군</span><span class="mps-ratio">약 54.2%</span></span></td>
+              <td data-label="결핍 효소"><span class="td-val"><span class="term-tag">IDS</span><span class="mps-sub">Iduronate-2-sulfatase / 아이두로네이트-2-설파타아제</span></span></td>
+              <td data-label="축적 GAG"><span class="td-val"><span class="term-tag">Dermatan sulfate(DS)</span><span class="mps-sub">더마탄황산(DS)</span><span class="term-tag">Heparan sulfate(HS)</span><span class="mps-sub">헤파란황산(HS)</span></span></td>
+              <td class="mps-highlight" data-label="지능 예후"><span class="td-val">중증형 저하 · 경증형 정상</span></td>
+              <td data-label="질환의 시작"><span class="td-val">2~4세</span></td>
+              <td data-label="질환 증상"><span class="td-val">헐러 증후군과 유사하지만 비교적 경미하며 각막 혼탁 없음. 중증 형태에서는 지적·신체적 장애가 진행됨.</span></td>
+              <td data-label="(ERT)치료"><span class="td-val">증상 완화, <span class="term-tag term-tag-gold">이두설파제</span> ERT, 줄기세포 or 골수 이식</span></td>
+            </tr>
+            <tr>
+              <td class="mps-type" data-label="유형/비율"><span class="td-val">3형(MPS III)<span class="mps-sub">산필리포 증후군</span><span class="mps-ratio">약 18.4%</span></span></td>
+              <td data-label="결핍 효소"><span class="td-val"><span class="term-tag">SGSH / NAGLU / HGSNAT / GNS 중 하나</span><span class="mps-sub">헤파란황산 분해효소 4종 중 하나</span></span></td>
+              <td data-label="축적 GAG"><span class="td-val"><span class="term-tag">Heparan sulfate(HS)</span><span class="mps-sub">헤파란황산(HS)</span></span></td>
+              <td class="mps-highlight" data-label="지능 예후"><span class="td-val">심각한 저하 (신경학적으로 진행)</span></td>
+              <td data-label="질환의 시작"><span class="td-val">2~6세</span></td>
+              <td data-label="질환 증상"><span class="td-val">헐러 증후군과 유사하지만 중증 지적 장애 동반</span></td>
+              <td data-label="(ERT)치료"><span class="td-val">개발 중 ~ing</span></td>
+            </tr>
+            <tr>
+              <td class="mps-type" data-label="유형/비율"><span class="td-val">4A형(MPS IVA)<span class="mps-sub">모르키오 A형 증후군</span><span class="mps-ratio">약 9.5%</span></span></td>
+              <td data-label="결핍 효소"><span class="td-val"><span class="term-tag">GALNS</span><span class="mps-sub">N-아세틸갈락토사민-6-황산설파타아제</span></span></td>
+              <td data-label="축적 GAG"><span class="td-val"><span class="term-tag">Keratan sulfate(KS)</span><span class="mps-sub">케라탄황산(KS)</span><span class="term-tag">Chondroitin-6-sulfate(C6S)</span><span class="mps-sub">콘드로이친-6-황산(C6S)</span></span></td>
+              <td class="mps-highlight" data-label="지능 예후"><span class="td-val">대체로 정상</span></td>
+              <td data-label="질환의 시작"><span class="td-val">1~4세</span></td>
+              <td data-label="질환 증상"><span class="td-val">저신장, 관절 과다 이완, 다리·골격 변형, 흉곽 변형</span></td>
+              <td data-label="(ERT)치료"><span class="td-val">증상 완화, <span class="term-tag term-tag-green">엘로설파제 알파</span> ERT</span></td>
+            </tr>
+            <tr>
+              <td class="mps-type" data-label="유형/비율"><span class="td-val">6형(MPS VI)<span class="mps-sub">마로토-라미 증후군</span><span class="mps-ratio">약 1.4%</span></span></td>
+              <td data-label="결핍 효소"><span class="td-val"><span class="term-tag">ARSB</span><span class="mps-sub">Arylsulfatase B / 아릴설파타아제 B</span></span></td>
+              <td data-label="축적 GAG"><span class="td-val"><span class="term-tag">Dermatan sulfate(DS)</span><span class="mps-sub">더마탄황산(DS)</span></span></td>
+              <td class="mps-highlight" data-label="지능 예후"><span class="td-val">경증형 정상 · 중증형 저하</span></td>
+              <td data-label="질환의 시작"><span class="td-val">다양하며 헐러 증후군과 비슷할 수 있음</span></td>
+              <td data-label="질환 증상"><span class="td-val">헐러 증후군과 유사하지만 지능은 정상</span></td>
+              <td data-label="(ERT)치료"><span class="td-val">증상 완화, <span class="term-tag term-tag-purple">갈설파제</span> ERT</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="mps-compare-footnote">※ 증상은 개인마다 다릅니다.</p>
+      <p class="mps-compare-footnote">※ 자세한 건 전문의에게 문의하세요.</p>
+    </section>
+
+    <!-- 희귀질환 거점병원 목록. 역시 기본은 hidden이고 토글 버튼으로 열립니다.
+         "삼성서울병원" 버튼만 클릭 가능한 이유는, 클릭 시 아래 samsung-drawer
+         (상세 정보 패널)를 열어주기 위해서입니다(다른 병원은 단순 텍스트). -->
+    <section class="hospital-section" id="hospitalSection" hidden>
+      <h2>희귀질환 거점병원(권역별 전문기관)</h2>
+      <p class="hospital-sub"><span class="text-strong-ink">질병관리청이 진단·치료 접근성을 높이기 위해 권역별로 지정한 희귀질환 전문기관입니다.</span> 아래는 확인된 일부 기관이며, 계속 추가 지정되고 있어 전체 최신 목록은 하단 링크에서 확인하는 게 정확해요.</p>
+      <div class="hospital-grid">
+        <div class="hospital-region region-seoul">
+          <div class="hospital-region-name">서울권</div>
+          <ul>
+            <li class="hospital-item">
+              <button type="button" id="samsungHospital" aria-haspopup="dialog" aria-expanded="false" aria-controls="samsungDrawer">삼성서울병원</button>
+            </li>
+            <li class="hospital-item">서울대학교병원</li>
+            <li class="hospital-item">서울아산병원</li>
+            <li class="hospital-item">세브란스병원</li>
+          </ul>
+        </div>
+        <div class="hospital-region region-gyeonggi">
+          <div class="hospital-region-name">경기권</div>
+          <ul>
+            <li class="hospital-item">분당서울대학교병원</li>
+            <li class="hospital-item">아주대학교병원</li>
+            <li class="hospital-item">인하대학교병원</li>
+          </ul>
+        </div>
+        <div class="hospital-region region-chungcheong">
+          <div class="hospital-region-name">충청권</div>
+          <ul>
+            <li class="hospital-item">충남대학교병원</li>
+            <li class="hospital-item">충북대학교병원</li>
+          </ul>
+        </div>
+        <div class="hospital-region region-honam">
+          <div class="hospital-region-name">호남권</div>
+          <ul>
+            <li class="hospital-item">전남대학교병원(광주권역)</li>
+          </ul>
+        </div>
+        <div class="hospital-region region-yeongnam">
+          <div class="hospital-region-name">영남권</div>
+          <ul>
+            <li class="hospital-item">인제대학교 부산백병원</li>
+            <li class="hospital-item">울산대학교병원</li>
+          </ul>
+        </div>
+      </div>
+      <p class="hospital-footnote">※ 위 목록은 일부이며(전체 기관은 이보다 많습니다). 지정 현황은 <a href="https://helpline.kdca.go.kr/cdchelp/ph/ptlcontents/selectPtlConSent.do?schSno=169&amp;menu=D0100" target="_blank" rel="noopener">권역별 전문기관</a>에서 확인하세요.</p>
+      <p class="hospital-footnote">※ 거점병원마다 진료 가능한 희귀질환과 진료과가 다르므로 방문 전 해당 기관에 확인하세요. (예: MPS → <span class="hospital-blue">삼성서울병원 MPS 센터</span>)</p>
+    </section>
+
+    <!-- 삼성서울병원 상세 정보 패널(서랍, drawer). 평소엔 화면 밖/투명 상태로
+         숨어있다가, app.js의 openSamsungDrawer()가 호출되면 뒷배경(backdrop)과
+         함께 옆에서 슬라이드되어 나타납니다. 닫기 버튼이나 배경 클릭 시
+         closeSamsungDrawer()가 다시 닫습니다. -->
+    <div class="samsung-drawer-backdrop" id="samsungDrawerBackdrop" hidden></div>
+    <aside class="samsung-drawer" id="samsungDrawer" role="dialog" aria-modal="true" aria-labelledby="samsungDrawerTitle" aria-hidden="true">
+      <div class="samsung-drawer-head">
+        <div>
+          <div class="samsung-drawer-eyebrow">희귀질환 거점병원 · 서울권</div>
+          <div class="samsung-drawer-title" id="samsungDrawerTitle">삼성서울병원</div>
+        </div>
+        <button type="button" class="samsung-drawer-close" id="samsungDrawerClose" aria-label="닫기">✕</button>
+      </div>
+
+      <dl class="samsung-drawer-list">
+        <div class="samsung-drawer-row">
+          <dt>기관 유형</dt>
+          <dd>질병관리청 지정 희귀질환 권역별 거점센터</dd>
+        </div>
+        <div class="samsung-drawer-row">
+          <dt>추천 분과</dt>
+          <dd><a href="https://www.samsunghospital.com/m/smc/reservation/findDoctor.do?dp_code=PED4" target="_blank" rel="noopener">소아청소년 내분비유전대사분과</a></dd>
+        </div>
+        <div class="samsung-drawer-row">
+          <dt>전문 센터 연계</dt>
+          <dd><span class="drawer-blue">국내 최초 뮤코다당증(MPS) 전문 센터</span> 및 희귀유전대사질환 정밀 유전자 검사 시스템 연계 가능</dd>
+        </div>
+      </dl>
+
+      <p class="samsung-drawer-note">※ 본 정보는 진료실 데모 시연 및 소아내분비유전대사분과 연계 프로세스 검증을 위해 당사자가 직접 매핑한 데이터입니다.</p>
+    </aside>
+
+    <!-- 리소좀 축적 질환(LSD) 설명 섹션. 기본 hidden, 토글 버튼으로 열림. -->
+    <section class="lsd-section" id="lsdSection" hidden>
+      <h2>리소좀 축적 질환(LSD)이란?</h2>
+      <p class="lsd-sub">세포 안 리소좀에서 노폐물을 분해하는 효소가 부족해, 분해되지 못한 물질이 조직에 서서히 쌓이는 유전 대사질환군입니다. <span class="lsd-ert">치료제로는 결핍된 효소를 체내에 주입하는 효소대체요법(ERT) 치료제가 있습니다.</span></p>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>질환</th>
+              <th>결핍 효소</th>
+              <th class="mps-skeletal-col">축적 물질</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="mps-type" data-label="질환"><span class="td-val">파브리병<span class="mps-sub">Fabry disease</span></span></td>
+              <td data-label="결핍 효소"><span class="td-val"><span class="term-tag">α-galactosidase A</span><span class="mps-sub">알파-갈락토시다아제 A</span></span></td>
+              <td class="mps-skeletal-col" data-label="축적 물질"><span class="td-val"><span class="term-tag">Globotriaosylceramide (Gb3)</span><span class="mps-sub">글로보트리아오실세라마이드(Gb3)</span></span></td>
+            </tr>
+            <tr>
+              <td class="mps-type" data-label="질환"><span class="td-val">고셔병<span class="mps-sub">Gaucher's disease</span></span></td>
+              <td data-label="결핍 효소"><span class="td-val"><span class="term-tag">Glucocerebrosidase</span><span class="mps-sub">글루코세레브로시다아제</span></span></td>
+              <td class="mps-skeletal-col" data-label="축적 물질"><span class="td-val"><span class="term-tag">Glucocerebroside</span><span class="mps-sub">글루코세레브로사이드</span></span></td>
+            </tr>
+            <tr>
+              <td class="mps-type" data-label="질환"><span class="td-val">폼페병<span class="mps-sub">Pompe disease</span></span></td>
+              <td data-label="결핍 효소"><span class="td-val"><span class="term-tag">Acid alpha-glucosidase(GAA)</span><span class="mps-sub">산성 알파-글루코시다아제</span></span></td>
+              <td class="mps-skeletal-col" data-label="축적 물질"><span class="td-val"><span class="term-tag">Glycogen</span><span class="mps-sub">글리코겐</span></span></td>
+            </tr>
+            <tr>
+              <td class="mps-type" data-label="질환"><span class="td-val">뮤코다당증(MPS) 1·2·3·4A·6형</span></td>
+              <td colspan="2" class="mps-skeletal-col" data-label="결핍 효소·축적 물질"><span class="td-val">결핍 효소·축적 물질은 위 "MPS 아형별 비교" 표를 참고하세요.</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="lsd-footnote">※ 리소좀 축적 질환은 이 데모에 없는 종류도 훨씬 더 많습니다. 자세한 건 전문의에게 문의하세요.</p>
+    </section>
+
+    <!-- 골이형성증 설명 섹션. 기본 hidden, 토글 버튼으로 열림. -->
+    <section class="skeletal-section" id="skeletalSection" hidden>
+      <h2>골이형성증이란?</h2>
+      <p class="skeletal-sub">뼈와 연골이 자라는 과정 자체를 조절하는 유전자에 이상이 생겨, 팔다리나 척추 등 골격이 정상과 다른 모양·비율로 자라는 질환군입니다.</p>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>질환명</th>
+              <th>원인 유전자</th>
+              <th class="mps-skeletal-col">특징</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="mps-type" data-label="질환명"><span class="td-val">저인산효소증(HPP)<span class="mps-sub">Hypophosphatasia</span></span></td>
+              <td data-label="원인 유전자"><span class="td-val"><span class="term-tag">ALPL</span><span class="mps-sub">(조직비특이적 알칼리성 포스파타제)</span></span></td>
+              <td class="mps-skeletal-col" data-label="특징"><span class="td-val">골절 잦음, 치아 조기 탈락, 뼈 통증</span></td>
+            </tr>
+            <tr>
+              <td class="mps-type" data-label="질환명"><span class="td-val">연골무형성증<span class="mps-sub">Achondroplasia</span></span></td>
+              <td data-label="원인 유전자"><span class="td-val"><span class="term-tag">FGFR3</span><span class="mps-sub">(섬유아세포 성장인자 수용체 3)</span></span></td>
+              <td class="mps-skeletal-col" data-label="특징"><span class="td-val">사지 단축형 저신장, 큰 머리, 이마 돌출</span></td>
+            </tr>
+            <tr>
+              <td class="mps-type" data-label="질환명"><span class="td-val">뮤코다당증(MPS)<span class="mps-sub">Mucopolysaccharidosis</span></span></td>
+              <td data-label="원인 유전자"><span class="td-val">아형마다 다름<span class="mps-sub">(위 "MPS 아형별 비교" 표 참고)</span></span></td>
+              <td class="mps-skeletal-col" data-label="특징"><span class="td-val">저신장, 척추측만증, 관절 변형(구축 또는 과다 이완)</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="skeletal-footnote">※ 골이형성증은 이 데모에 없는 종류도 훨씬 더 많습니다. 자세한 건 전문의에게 문의하세요.</p>
+    </section>
+
+    <!-- 핵심 기능: 3단계 위저드(1.증상 선택 → 2.참고 결과 → 3.의료진 리포트).
+         class가 "wizard-step"인 section 하나하나가 한 "단계"이며, data-step
+         번호로 구분됩니다. app.js의 goToStep(n) 함수가 현재 단계만 보이고
+         (hidden 해제) 나머지는 숨기며(hidden 추가), 위의 step-dot 표시도
+         함께 바꿔줍니다. -->
+    <div class="wizard" id="wizard">
+      <!-- 화면 위쪽의 "1-2-3" 진행 표시 점(dot)들. active 클래스가 붙은 점이
+           현재 단계이며, app.js가 단계 이동 시 이 클래스를 옮겨줍니다. -->
+      <div class="step-indicator" id="stepIndicator">
+        <div class="step-dot active" data-step="1"><span>1</span><span>증상 선택</span></div>
+        <div class="step-line"></div>
+        <div class="step-dot" data-step="2"><span>2</span><span>참고 결과</span></div>
+        <div class="step-line"></div>
+        <div class="step-dot" data-step="3"><span>3</span><span>의료진 리포트</span></div>
+      </div>
+
+      <!-- [1단계] 증상 선택 화면. 안의 <form id="symptomForm">는 처음엔 비어
+           있고, app.js가 diseases-data.js의 SYMPTOM_GROUPS를 읽어서 그룹별
+           체크박스를 자동으로 채워 넣습니다(사람이 직접 HTML을 쓰지 않음). -->
+      <section class="picker wizard-step" data-step="1">
+        <h2>1. 증상 선택</h2>
+
+        <!-- 초진(진단 방랑 중)/정기검진(장기 ERT 중) 모드 토글. 아직 진단
+             전인 가족과, 이미 진단받고 정기적으로 ERT를 받는 환자/보호자는
+             필요한 화면이 서로 다르므로, 이 토글로 증상 체크리스트 자체와
+             결과·리포트 화면까지 함께 전환됩니다. 기본값은 "정기 검진"
+             모드로, 기존 화면과 완전히 동일하게 시작합니다. -->
+        <div class="patient-mode-toggle" id="patientModeToggle" role="group" aria-label="환자 유형 선택">
+          <button type="button" id="modeFirstVisitBtn" class="mode-btn" aria-pressed="false">
+            <span class="mode-btn-title">초진 환자</span><span class="mode-btn-sub">진단 방랑 중</span>
+          </button>
+          <button type="button" id="modeFollowupBtn" class="mode-btn active" aria-pressed="true">
+            <span class="mode-btn-title">정기 검진 환자</span><span class="mode-btn-sub">장기 ERT 중</span>
+          </button>
+        </div>
+
+        <p class="picker-sub">해당되는 항목을 모두 체크하세요.</p>
+        <form id="symptomForm" class="group-grid"></form>
+        <div class="actions">
+          <button id="resetBtn" type="button">초기화</button>
+          <span class="selected-count" id="selectedCount">0개 선택됨</span>
+        </div>
+        <div class="wizard-nav">
+          <span></span>
+          <button id="toStep2Btn" type="button" class="wizard-next" disabled>결과 보기 →</button>
+        </div>
+      </section>
+
+      <!-- [2단계] 참고 결과 화면. <div id="resultList">는 비어있는 틀이고,
+           app.js의 matchDiseases()가 계산한 점수 순으로 질환 카드들을
+           renderResults()가 여기에 채워 넣습니다. -->
+      <section class="results wizard-step" data-step="2" hidden>
+        <h2>2. 참고 결과</h2>
+        <!-- 초진 모드일 때만 보이는 안심 문구. 아직 진단받지 못한 가족이
+             결과 화면을 보고 과도하게 불안해하지 않도록 넣어둡니다. -->
+        <p class="first-visit-reassurance" id="firstVisitReassurance" hidden>
+          <strong>희귀질환은 조기에 발견하면 관리가 가능합니다.</strong> 아래 참고 결과는 진단이 아니라, 다음 진료 때 의료진과 나눌 대화의 출발점이에요.
+        </p>
+        <p class="results-sub">참고 유사도는 (겹치는 증상 ÷ 질환 증상 수)와 (겹치는 증상 ÷ 선택한 증상 수)의 평균입니다.</p>
+        <p class="dept-note">※ 병원마다 진료과 명칭과 진료 가능 질환이 다르니, 방문 전 확인이 필요합니다.</p>
+        <div class="result-list" id="resultList"></div>
+
+        <!-- SMC 다학제(MDT) 다양성 가이드. 참고 결과 중 점수가 가장 높은
+             뮤코다당증(MPS) 아형이 있을 때만 나타나며, MDT_DEPT_GUIDE
+             (diseases-data.js)에 적힌 그 아형 전용 추천 분과 조합을
+             보여줍니다. MPS가 결과에 없으면 통째로 숨겨집니다. -->
+        <div class="mdt-guide" id="mdtGuide" hidden>
+          <div class="mdt-guide-header">
+            <span class="mdt-guide-badge">SMC 다학제(MDT) 가이드</span>
+            <span class="mdt-guide-disease" id="mdtGuideDiseaseName"></span>
+          </div>
+          <p class="mdt-guide-summary" id="mdtGuideSummary"></p>
+          <div class="mdt-dept-row" id="mdtDeptRow"></div>
+        </div>
+
+        <!-- 초진 전용 "SMC 다학제(MDT) 내비게이션 타임라인". isFirstVisitMode가
+             true이면서 참고 결과에 뮤코다당증(MPS) 아형이 있을 때만 나타나는,
+             여러 과를 어떤 순서로 돌아야 하는지 보여주는 고정된 4단계
+             흐름도입니다. 정기검진 모드에서는 항상 숨겨져 있습니다. -->
+        <div class="mdt-timeline" id="mdtTimeline" hidden>
+          <div class="mdt-timeline-header">
+            <span class="mdt-timeline-badge">SMC 다학제(MDT) 내비게이션 타임라인</span>
+          </div>
+          <p class="mdt-timeline-sub">진단 방랑 중이라면, 아래 순서로 검사를 진행하는 것을 참고해보세요.</p>
+
+          <ol class="mdt-timeline-steps">
+            <li class="mdt-timeline-step">
+              <span class="mdt-timeline-step-num">1</span>
+              <div class="mdt-timeline-step-body">
+                <div class="mdt-timeline-step-dept">소아청소년과</div>
+                <div class="mdt-timeline-step-role">메인 컨트롤타워</div>
+                <p class="mdt-timeline-step-desc">유전자 검사 및 소변(GAG) 선별 검사, 효소대치요법(ERT) 수립</p>
+              </div>
+            </li>
+            <li class="mdt-timeline-step">
+              <span class="mdt-timeline-step-num">2</span>
+              <div class="mdt-timeline-step-body">
+                <div class="mdt-timeline-step-dept">정형외과</div>
+                <div class="mdt-timeline-step-role">골격 정밀검사</div>
+                <p class="mdt-timeline-step-desc">4형 특유의 관절 과다 이완(과유연) 및 척추·다리 골격 변형 정밀 엑스레이 스캔</p>
+              </div>
+            </li>
+            <li class="mdt-timeline-step">
+              <span class="mdt-timeline-step-num">3</span>
+              <div class="mdt-timeline-step-body">
+                <div class="mdt-timeline-step-dept">안과</div>
+                <div class="mdt-timeline-step-role">각막 정밀검사</div>
+                <p class="mdt-timeline-step-desc">헤파란황산(HS) 영향은 없으나, 타 아형 감별 및 시력 보호를 위한 각막 혼탁 정밀 슬릿램프 검사</p>
+              </div>
+            </li>
+            <li class="mdt-timeline-step">
+              <span class="mdt-timeline-step-num">4</span>
+              <div class="mdt-timeline-step-body">
+                <div class="mdt-timeline-step-dept">이비인후과</div>
+                <div class="mdt-timeline-step-role">기도·청력 협진</div>
+                <p class="mdt-timeline-step-desc">기도 유지 및 청력 보존을 위한 이비인후과적 협진 연계</p>
+              </div>
+            </li>
+          </ol>
+        </div>
+
+        <div class="wizard-nav">
+          <button id="toStep1Btn" type="button" class="wizard-prev">← 증상 다시 선택</button>
+          <button id="toStep3Btn" type="button" class="wizard-next">의료진 리포트 만들기 →</button>
+        </div>
+      </section>
+
+      <!-- [3단계] 의료진 리포트 화면. app.js의 buildReport()가 선택한 증상과
+           2단계 참고 결과를 요약해서 아래 report-card 안의 빈 요소들
+           (reportDate, reportSymptoms, reportList 등)을 채워 넣습니다.
+           "인쇄 / PDF 저장" 버튼은 브라우저의 기본 인쇄 기능(window.print)을 씁니다. -->
+      <section class="report wizard-step" data-step="3" hidden>
+        <h2>3. 의료진 리포트</h2>
+        <p class="report-sub">진료실에서 바로 보여드릴 수 있도록, 선택한 증상과 참고 결과를 한 장으로 정리해드려요.</p>
+
+        <div class="report-card" id="reportCard">
+          <div class="report-header">
+            <div class="report-header-text">
+              <div class="report-title">레어케어 증상 체크 · 참고 리포트</div>
+              <div class="report-kicker">환자 자가 보고 기반 참고 자료 · 진료 상담용</div>
+            </div>
+            <button id="printReportBtn" type="button" class="print-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+              의료진 전달용 인쇄 / PDF 저장
+            </button>
+          </div>
+
+          <!-- 다학제(MDT) 요약 문구 + 분과별 체크 영역. 참고 결과 중 점수가
+               가장 높은 MPS 아형이 있을 때만 나타납니다(mdtGuide와 동일한
+               MDT_DEPT_GUIDE 데이터를 재사용). 여러 과 선생님이 한 장으로
+               돌려 보며 직접 체크할 수 있도록 인쇄 시에도 그대로 나옵니다. -->
+          <div class="mdt-report-banner" id="mdtReportBanner" hidden>
+            <p class="mdt-report-summary" id="mdtReportSummary"></p>
+            <div class="mdt-dept-checklist" id="mdtReportDeptChecklist"></div>
+          </div>
+
+          <div class="report-body">
+            <div class="report-col report-col-left">
+              <div class="report-block">
+                <div class="report-label">Patient Summary</div>
+                <table class="patient-summary-table">
+                  <tbody>
+                    <tr>
+                      <th>검사 일시</th>
+                      <td id="reportDate"></td>
+                    </tr>
+                    <tr>
+                      <th>증상 데이터 요약</th>
+                      <td>선택된 핵심 증상 (총 <b id="reportSymptomCount"></b>개): <span id="reportSymptoms"></span></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="report-col report-col-right">
+              <div class="report-block">
+                <div class="report-label">Clinical Insights · 의료진 참고용 분석 결과</div>
+                <ol class="report-list" id="reportList"></ol>
+              </div>
+            </div>
+          </div>
+
+          <p class="report-disclaimer">⚠️ 이 리포트는 의학적 진단이 아닌 참고용 자료입니다. 실제 진료 시에는 반드시 의료진의 판단을 따라주세요.</p>
+        </div>
+
+        <!-- 초진 전용 "예비 스캔 리포트". 처음 방문하는 소아과·정형외과·
+             이비인후과·안과 선생님께 10초 안에 보여드릴 수 있도록, 위
+             reportCard와는 다른 훨씬 간결한 한 장짜리 레이아웃입니다.
+             .report-card 클래스를 똑같이 쓰고 있어서, 인쇄할 때 다른
+             요소를 숨기는 기존 CSS 규칙(@media print)이 그대로 적용됩니다. -->
+        <div class="report-card first-visit-report" id="firstVisitReportCard" hidden>
+          <div class="report-header">
+            <div class="report-header-text">
+              <div class="report-title">레어케어 초진용 예비 스캔 리포트</div>
+              <div class="report-kicker">첫 진료 10초 요약 · 소아과 · 정형외과 · 이비인후과 · 안과 공용</div>
+            </div>
+            <button id="printFirstVisitReportBtn" type="button" class="print-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+              의료진 전달용 인쇄 / PDF 저장
+            </button>
+          </div>
+
+          <p class="first-visit-reassurance-report">
+            <strong>희귀질환은 조기에 발견하면 관리가 가능합니다.</strong> 이 리포트는 진단이 아니라, 조기 선별을 돕기 위한 참고 자료입니다.
+          </p>
+
+          <div class="report-block">
+            <div class="report-label">Screening Summary</div>
+            <table class="patient-summary-table">
+              <tbody>
+                <tr>
+                  <th>검사 일시</th>
+                  <td id="firstVisitReportDate"></td>
+                </tr>
+                <tr>
+                  <th>체크한 초기 신호</th>
+                  <td id="firstVisitReportSignals"></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="report-block">
+            <div class="report-label">조기 선별 소견 · Clinical Insights</div>
+            <ol class="report-list" id="firstVisitReportList"></ol>
+          </div>
+
+          <!-- SMC 다학제(MDT) 내비게이션 타임라인 요약. 2단계 mdtTimeline과
+               같은 고정 4단계 내용을 리포트용으로 간결하게 정리한 목록이며,
+               참고 결과에 MPS 아형이 있을 때만(mdtTimelineShown) 보여집니다.
+               여러 과 선생님이 10초 안에 스캔할 수 있도록 글자색은 흐린
+               --muted가 아닌 진한 --ink를 씁니다. -->
+          <div class="report-block mdt-report-timeline" id="mdtReportTimelineBlock" hidden>
+            <div class="report-label">다학제(MDT) 검사 순서 가이드</div>
+            <ol class="mdt-report-timeline-list">
+              <li><b>1. 소아청소년과</b> · 메인 컨트롤타워 — 유전자 검사 및 소변(GAG) 선별 검사, 효소대치요법(ERT) 수립</li>
+              <li><b>2. 정형외과</b> · 골격 정밀검사 — 관절 과다 이완(과유연) 및 척추·다리 골격 변형 정밀 엑스레이 스캔</li>
+              <li><b>3. 안과</b> · 각막 정밀검사 — 헤파란황산(HS) 영향은 없으나, 타 아형 감별 및 시력 보호를 위한 각막 혼탁 정밀 슬릿램프 검사</li>
+              <li><b>4. 이비인후과</b> · 기도·청력 협진 — 기도 유지 및 청력 보존을 위한 이비인후과적 협진 연계</li>
+            </ol>
+          </div>
+
+          <div class="report-block">
+            <div class="report-label">첫 진료 권장 진료과</div>
+            <p class="first-visit-dept-list">소아과 · 정형외과 · 이비인후과 · 안과</p>
+          </div>
+
+          <p class="report-disclaimer">⚠️ 이 리포트는 의학적 진단이 아닌 조기 선별 참고 자료입니다. 실제 진료 시에는 반드시 의료진의 판단을 따라주세요.</p>
+        </div>
+
+        <div class="wizard-nav">
+          <button id="toStep2FromReportBtn" type="button" class="wizard-prev">← 결과 다시 보기</button>
+          <button id="restartBtn" type="button" class="wizard-prev">처음으로(초기화)</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- 하단 출처 안내. -->
+  <footer>
+    데이터 출처: 질병관리청 희귀질환 헬프라인 등 공개 정보를 참고해 단순화한 데모 데이터입니다.
+    같은 로직의 Python/Flask 버전도 함께 제공됩니다.
+  </footer>
+</div>
+
+
+
+<script>
+  // ======================================================================
+  // diseases-data.js
+  // ----------------------------------------------------------------------
+  // 이 파일은 "데이터"만 담고 있는 파일입니다 (화면에 그리는 로직은 app.js에 있음).
+  // 즉, 여기 내용을 고치면 사이트에 나오는 질환/증상 목록이 바로 바뀝니다.
+  //
+  // 이 파일은 두 덩어리로 구성됩니다.
+  //   1) DISEASES      : 희귀질환 20개의 정보를 담은 배열(리스트)
+  //   2) SYMPTOM_GROUPS : 체크리스트 화면에서 증상을 묶어서 보여줄 때 쓰는 그룹 목록
+  // ======================================================================
+
+  // ---------- 1) 질환 데이터 ----------
+  // DISEASES 배열의 각 원소(질환 하나)는 아래와 같은 속성(key)들을 가집니다.
+  //   id        : 질환을 구분하는 고유 이름표 (영문, 공백 없이). 코드에서 "이 질환"을 가리킬 때 씀.
+  //   name_kr   : 한글 질환명 (화면에 보여지는 이름)
+  //   name_en   : 영문 질환명 (의학 용어 원문)
+  //   category  : 질환이 속한 큰 분류 (예: "대사 질환", "뮤코다당증(MPS)" 등)
+  //   symptoms  : 이 질환에서 흔히 나타나는 증상들의 목록. app.js가 사용자가 고른 증상과
+  //               이 목록을 비교해서 "얼마나 겹치는지"로 점수를 매김 (matchDiseases 함수 참고)
+  //   note      : 질환을 쉽게 풀어 설명하는 문장 (결과 화면에 보여줄 설명글)
+  //   dept      : 의심될 때 찾아가볼 만한 진료과 안내
+  //   lsd       : true면 "리소좀 축적 질환(LSD)" 계열이라는 표시 (선택 속성, 없으면 해당 안 됨)
+  //   skeletal  : true면 "골격 이형성증" 계열이라는 표시 (선택 속성, 없으면 해당 안 됨)
+  const DISEASES = [
+    { id: "marfan", name_kr: "마르판 증후군", name_en: "Marfan syndrome", category: "결합조직 질환",
+      symptoms: ["큰 키·긴 팔다리", "관절 과다 이완", "수정체 탈구", "대동맥 확장", "척추측만증"],
+      note: "결합조직을 구성하는 피브릴린 단백질에 이상이 생겨 나타나는 유전질환으로, 키가 크고 팔다리와 손가락이 유난히 길게 자라는 경우가 많습니다. 심장 대동맥이 확장될 수 있어 정기적인 심장 검사가 특히 중요합니다.",
+      dept: "유전클리닉 · 심장내과(정기 검사)" },
+    { id: "wilson", name_kr: "윌슨병", name_en: "Wilson's disease", category: "대사 질환",
+      symptoms: ["간비대", "손떨림", "운동조절 장애", "정서 불안정", "언어장애"],
+      note: "구리를 몸 밖으로 내보내는 기능에 문제가 생겨 간과 뇌에 구리가 서서히 쌓이는 유전 대사질환입니다. 초기에는 간 수치 이상으로, 이후에는 손떨림이나 성격 변화 같은 신경 증상으로 나타나기도 합니다.",
+      dept: "소화기내과 · 신경과" },
+    { id: "fabry", name_kr: "파브리병", name_en: "Fabry disease", category: "대사 질환",
+      symptoms: ["손발 저림", "피부 반점", "땀 감소", "신장 기능 저하", "어지럼증"],
+      note: "특정 효소가 부족해 지방 성분이 혈관과 신장, 심장 등에 쌓이면서 여러 장기에 서서히 영향을 주는 유전질환입니다. 손발 끝의 타는 듯한 통증과 특징적인 피부 반점이 비교적 이른 시기에 나타나는 경우가 많습니다.",
+      dept: "소아청소년 내분비유전대사분과 · 신장내과", lsd: true },
+    { id: "huntington", name_kr: "헌팅턴병", name_en: "Huntington's disease", category: "신경계 질환",
+      symptoms: ["불수의적 움직임", "인지기능 저하", "성격 변화", "정서 불안정", "균형감각 저하"],
+      note: "특정 유전자의 반복 서열 이상으로 뇌신경세포가 점차 손상되는 유전질환으로, 보통 성인기에 증상이 시작됩니다. 의도치 않은 움직임과 함께 기억력·판단력 저하, 성격 변화가 서서히 진행되는 경향이 있습니다.",
+      dept: "신경과" },
+    { id: "dmd", name_kr: "듀시엔 근이영양증", name_en: "Duchenne muscular dystrophy", category: "근육 질환",
+      symptoms: ["근육 약화", "걸음걸이 이상", "근육 위축", "종아리 비대", "운동 발달 지연"],
+      note: "근육을 유지하는 단백질(디스트로핀)이 만들어지지 않아 근육이 점차 약해지는 유전질환으로, 주로 남자아이에게서 어릴 때부터 나타납니다. 걷는 모습이 어색해지거나 자주 넘어지는 것이 초기에 눈에 띄는 신호인 경우가 많습니다.",
+      dept: "소아신경과 · 재활의학과" },
+    { id: "als", name_kr: "근위축성측삭경화증(루게릭병)", name_en: "Amyotrophic lateral sclerosis (ALS)", category: "신경계 질환",
+      symptoms: ["근육 약화", "근육 위축", "근육 경련", "삼킴 곤란", "언어장애", "호흡 곤란"],
+      note: "운동을 담당하는 신경세포가 점차 손상되면서 팔다리와 호흡·삼킴에 관여하는 근육까지 서서히 약해지는 신경퇴행성 질환입니다. 감각이나 인지 기능은 비교적 유지되는 경우가 많다는 점이 특징입니다.",
+      dept: "신경과" },
+    { id: "eds", name_kr: "엘러스-단로스 증후군", name_en: "Ehlers-Danlos syndrome", category: "결합조직 질환",
+      symptoms: ["관절 과다 이완", "관절 탈구", "피부 탄력 저하", "상처 잘 안 아묾", "만성 통증"],
+      note: "결합조직을 이루는 콜라겐 등에 이상이 생겨 관절과 피부가 지나치게 늘어나는 유전질환군입니다. 관절이 자주 빠지거나 삐고, 작은 상처도 잘 아물지 않는 경향이 함께 나타나곤 합니다.",
+      dept: "정형외과 · 유전클리닉" },
+    { id: "gaucher", name_kr: "고셔병", name_en: "Gaucher disease", category: "대사 질환",
+      symptoms: ["비장비대", "간비대", "빈혈", "뼈 통증", "쉬운 멍·출혈"],
+      note: "특정 효소가 부족해 지방 성분이 간, 비장, 골수 등에 쌓이면서 장기가 커지고 혈액 수치에 이상이 생기는 유전질환입니다. 뼈 통증이나 쉽게 멍이 드는 증상이 함께 동반되는 경우가 많습니다.",
+      dept: "혈액종양내과 · 소아청소년 내분비유전대사분과", lsd: true },
+    { id: "cmt", name_kr: "샤르코-마리-투스병", name_en: "Charcot-Marie-Tooth disease", category: "신경계 질환",
+      symptoms: ["손발 저림", "근육 약화", "발 변형", "균형감각 저하", "근육 위축"],
+      note: "말초신경이 서서히 손상되어 손발의 감각과 근력이 떨어지는 유전질환으로, 흔한 유전성 신경질환 중 하나로 꼽힙니다. 발 모양이 변형되거나 걸을 때 잘 걸려 넘어지는 것이 초기 신호가 되기도 합니다.",
+      dept: "신경과" },
+    { id: "sma", name_kr: "척수성 근위축증", name_en: "Spinal Muscular Atrophy (SMA)", category: "신경계 질환",
+      symptoms: ["근육 약화", "근육 위축", "근긴장 저하", "삼킴 곤란", "호흡 곤란", "운동 발달 지연", "척추측만증"],
+      note: "SMN1 유전자 이상으로 척수의 운동신경세포가 점차 소실되어 전신 근력이 약해지는 상염색체 열성 유전질환입니다. 발병 시기와 중증도에 따라 1~4형으로 나뉘며, 이른 시기에 발병할수록 호흡근과 삼킴 기능까지 영향을 받아 더 세심한 관리가 필요합니다.",
+      dept: "신경과 · 재활의학과" },
+    { id: "behcet", name_kr: "베체트병", name_en: "Behçet's disease", category: "자가면역 질환",
+      symptoms: ["구강 궤양", "생식기 궤양", "피부 발진", "눈 염증", "관절 통증"],
+      note: "전신의 혈관에 반복적으로 염증이 생기는 만성 자가면역질환으로, 입과 생식기의 궤양이 반복되는 것이 대표적인 특징입니다. 눈에 염증이 생기면 시력에 영향을 줄 수 있어 안과 진료가 함께 필요합니다.",
+      dept: "류마티스내과" },
+    { id: "pompe", name_kr: "폼페병", name_en: "Pompe disease", category: "대사 질환",
+      symptoms: ["근육 약화", "호흡 곤란", "심장비대", "운동 발달 지연"],
+      note: "특정 효소가 부족해 글리코겐이 근육 세포 안에 쌓이면서 전신 근력이 저하되는 유전질환입니다. 나타나는 시기에 따라 영유아형과 성인형으로 나뉘며, 호흡근이 약해지면 호흡 곤란으로 이어질 수 있습니다.",
+      dept: "신경과 · 소아청소년 내분비유전대사분과", lsd: true },
+    { id: "mps1", name_kr: "뮤코다당증 1형(헐러 증후군)", name_en: "Mucopolysaccharidosis type I (Hurler / Hurler-Scheie / Scheie syndrome)", category: "뮤코다당증(MPS)",
+      symptoms: ["저신장", "거친 얼굴 특징", "관절 구축", "각막 혼탁", "청력 저하", "인지기능 저하", "심장 판막 이상", "운동 발달 지연", "잦은 중이염·호흡기감염"],
+      note: "알파-L-이듀로니다아제라는 효소가 부족해 여러 조직에 글리코사미노글리칸이 쌓이는 유전 대사질환으로, 같은 유전자 이상이라도 중증도에 따라 헐러(중증)·헐러-샤이에(중등증)·샤이에(경증) 증후군으로 나뉩니다. 중증형은 영유아기부터 성장과 인지 발달이 함께 저하되지만, 경증형인 샤이에 증후군은 지능이 정상에 가깝게 유지되는 경우가 많습니다. 과거 별도 유형으로 불리던 '5형'은 현재는 이 샤이에 증후군으로 재분류되어, 국제적으로 공식 유형은 1·2·3·4·6·7·9형까지만 쓰입니다.",
+      dept: "소아청소년 내분비유전대사분과", lsd: true },
+    { id: "mps2", name_kr: "뮤코다당증 2형(헌터 증후군)", name_en: "Mucopolysaccharidosis type II (Hunter syndrome)", category: "뮤코다당증(MPS)",
+      symptoms: ["저신장", "거친 얼굴 특징", "탈장", "관절 구축", "청력 저하", "심장 판막 이상", "인지기능 저하", "운동 발달 지연", "잦은 중이염·호흡기감염"],
+      note: "이듀로네이트-2-설파타아제 효소가 부족해 생기는 유전 대사질환으로, X염색체 관련 유전 방식 때문에 대부분 남자아이에게서만 나타납니다. 어릴 때 반복되는 탈장과 중이염으로 먼저 발견되는 경우가 많고, 중증형에서는 인지 발달 지연이 함께 진행되지만 경증형은 신체 증상 위주로만 나타나기도 합니다.",
+      dept: "소아청소년 내분비유전대사분과", lsd: true },
+    { id: "mps3", name_kr: "뮤코다당증 3형(산필리포 증후군, A~D형)", name_en: "Mucopolysaccharidosis type III (Sanfilippo syndrome, subtypes A-D)", category: "뮤코다당증(MPS)",
+      symptoms: ["인지기능 저하", "행동문제", "정서 불안정", "다모증", "청력 저하", "간비대", "운동 발달 지연", "잦은 중이염·호흡기감염"],
+      note: "헤파란황산을 분해하는 효소 중 하나가 부족해 생기는 유전 대사질환으로, 다른 뮤코다당증과 달리 키나 골격 변화는 비교적 뚜렷하지 않은 반면 신경학적·행동학적 증상이 두드러지는 것이 특징입니다. 2~6세 무렵부터 발달 지연과 함께 과잉행동, 수면 장애 같은 행동 문제가 나타나기 시작해 점차 심해지는 경과를 보입니다.",
+      dept: "소아청소년 내분비유전대사분과 · 소아신경과", lsd: true },
+    { id: "mps6", name_kr: "뮤코다당증 6형(마로토-라미 증후군)", name_en: "Mucopolysaccharidosis type VI (Maroteaux-Lamy syndrome)", category: "뮤코다당증(MPS)",
+      symptoms: ["저신장", "거친 얼굴 특징", "관절 구축", "각막 혼탁", "심장 판막 이상", "청력 저하", "수두증", "운동 발달 지연", "잦은 중이염·호흡기감염"],
+      note: "아릴설파타아제 B 효소가 부족해 생기는 유전 대사질환으로, 골격 변형과 저신장이 두드러진다는 점은 뮤코다당증 4형과 비슷하지만 관절이 과하게 유연해지는 대신 오히려 뻣뻣해지고 구축되는 경향을 보입니다. 중증도에 따라 다르지만 경증형에서는 지능이 정상에 가깝게 유지되는 경우가 많습니다.",
+      dept: "소아청소년 내분비유전대사분과", lsd: true },
+    { id: "prader-willi", name_kr: "프래더-윌리 증후군", name_en: "Prader-Willi syndrome", category: "유전 증후군",
+      symptoms: ["근긴장 저하", "과도한 식욕·비만", "성장 지연", "인지기능 저하", "행동문제"],
+      note: "특정 염색체 부위의 기능 이상으로 생기는 유전질환으로, 영유아기에는 근긴장이 낮아 잘 먹지 못하다가 이후 식욕이 급격히 늘어나는 독특한 경과를 보입니다. 성장 지연과 경도의 인지 발달 지연이 함께 나타나기도 합니다.",
+      dept: "소아내분비과 · 유전클리닉" },
+    { id: "mps4", name_kr: "뮤코다당증 4A형(모르키오 A형 증후군)", name_en: "Mucopolysaccharidosis type IVA (Morquio A syndrome)", category: "뮤코다당증(MPS)",
+      symptoms: ["저신장", "척추측만증", "관절 과다 이완", "각막 혼탁", "청력 저하", "심장 판막 이상", "운동 발달 지연", "잦은 중이염·호흡기감염"],
+      note: "뼈와 연골을 구성하는 물질(글리코사미노글리칸)을 분해하는 효소(GALNS)가 부족해 여러 조직에 서서히 쌓이는 유전 대사질환입니다. 저신장과 골격 변형이 두드러지며, 손가락 등 작은 관절은 과하게 유연한 반면 큰 관절의 움직임은 오히려 제한되는 경우가 많습니다. 다른 뮤코다당증 유형과 달리 지능은 대체로 정상으로 유지되는 것이 특징입니다. 이보다 훨씬 드물게 다른 효소(GLB1)가 부족해 생기는 4B형(모르키오 B형)도 있으며, 골격 증상은 비슷하지만 대체로 더 경미하게 나타납니다.",
+      dept: "소아청소년 내분비유전대사분과 · 정형외과", lsd: true },
+    { id: "hpp", name_kr: "저인산효소증(HPP)", name_en: "Hypophosphatasia (HPP)", category: "대사 질환",
+      symptoms: ["저신장", "뼈 통증", "골절 잦음", "치아 조기 탈락", "근육 약화", "성장 지연"],
+      note: "뼈와 치아를 단단하게 만드는 데 필요한 알칼리성 포스파타제(ALP) 효소가 부족해 생기는 유전 대사질환으로, ALPL 유전자 이상으로 발생합니다. 뼈가 잘 부러지고 치아가 제 나이보다 일찍 빠지는 것이 특징적인 신호입니다. 증상은 출생 전후 나타나는 중증형부터 성인기에 골절이나 치아 문제로 뒤늦게 발견되는 경증형까지 폭넓게 나뉩니다.",
+      dept: "소아청소년 내분비유전대사분과 · 정형외과", skeletal: true },
+    { id: "achondroplasia", name_kr: "연골무형성증", name_en: "Achondroplasia", category: "골격 이형성증",
+      symptoms: ["저신장", "큰 머리", "이마 돌출", "다리 휨", "관절 과다 이완", "수두증"],
+      note: "뼈가 자라는 과정(연골내 골화)을 조절하는 FGFR3 유전자에 변이가 생겨, 팔다리(특히 팔뚝·허벅지 부분)가 몸통에 비해 짧아지는 골격 이형성증입니다. 왜소증의 가장 흔한 원인이며, 머리가 상대적으로 크고 이마가 튀어나온 얼굴 특징을 보이는 경우가 많습니다. 척추관이 좁아져 신경을 압박하거나(척추관 협착), 영유아기에 수두증 위험이 있어 정기적인 추적 관찰이 중요합니다.",
+      dept: "유전클리닉 · 정형외과", skeletal: true },
+  ];
+
+  // ---------- 2) 증상 그룹 ----------
+  // 체크리스트 화면에서 증상을 하나씩 나열하면 너무 길고 찾기 어려우므로,
+  // 몸의 부위/계통별로 묶어서 보여주기 위한 그룹 목록입니다.
+  // key(예: "근골격 (뼈·관절·근육)")는 화면에 보이는 그룹 제목이고,
+  // value(배열)는 그 그룹 안에 들어갈 증상 이름들입니다.
+  // 여기 적힌 증상 이름은 위 DISEASES의 symptoms 배열에 적힌 이름과
+  // 정확히 똑같이 써야 매칭(비교)이 제대로 동작합니다.
+  const SYMPTOM_GROUPS = {
+    "근골격 (뼈·관절·근육)": ["큰 키·긴 팔다리", "저신장", "관절 과다 이완", "관절 구축", "관절 탈구", "관절 통증", "척추측만증", "뼈 통증", "골절 잦음", "치아 조기 탈락", "근육 약화", "근육 위축", "종아리 비대", "발 변형", "만성 통증", "거친 얼굴 특징", "큰 머리", "이마 돌출", "다리 휨"],
+    "신경·감각": ["손떨림", "운동조절 장애", "손발 저림", "균형감각 저하", "불수의적 움직임", "인지기능 저하", "언어장애", "근육 경련", "삼킴 곤란", "수정체 탈구", "각막 혼탁", "눈 염증", "청력 저하", "어지럼증", "수두증"],
+    "심장·호흡": ["대동맥 확장", "호흡 곤란", "심장비대", "심장 판막 이상"],
+    "피부·점막": ["피부 반점", "피부 탄력 저하", "상처 잘 안 아묾", "피부 발진", "구강 궤양", "다모증"],
+    "전신·대사": ["간비대", "비장비대", "빈혈", "쉬운 멍·출혈", "신장 기능 저하", "땀 감소", "운동 발달 지연", "성장 지연", "근긴장 저하", "과도한 식욕·비만", "탈장"],
+    "정신·행동": ["정서 불안정", "성격 변화", "행동문제"],
+  };
+
+  // ---------- 3) 초진(초기 환자) 전용 "초기 신호" 체크리스트 ----------
+  // 아직 진단을 받지 못해 "진단 방랑" 중인 보호자는 "관절 구축", "각막 혼탁"
+  // 같은 의학 용어보다, 일상에서 실제로 보이는 모습을 먼저 알아보는 경우가
+  // 많습니다. 그래서 이 목록은 위 SYMPTOM_GROUPS와는 별도로, 뮤코다당증
+  // (MPS) 계열에서 비교적 이른 시기에 나타나는 신호를 일상어 문장으로
+  // 적어둔 "초진 전용" 체크리스트입니다.
+  //
+  // 체크박스 하나(label)는 실제로는 matches 배열에 적힌 "정식 증상 이름"
+  // (DISEASES의 symptoms 배열에 쓰이는 이름) 하나 이상과 연결되어 있고,
+  // 실제 겹침 계산(app.js의 matchDiseases)은 그 정식 이름으로 그대로
+  // 수행됩니다. 즉 이 체크리스트는 "말만 쉽게 바꾼 입력 방법"이고, 매칭
+  // 로직 자체는 기존 것을 그대로 재사용합니다.
+  const EARLY_SIGN_CHECKLIST = [
+    { label: "또래보다 걸음마나 보행이 늦어요 (이유 없는 보행 지연)", matches: ["운동 발달 지연"] },
+    { label: "손가락이나 큰 관절이 유난히 뻣뻣하거나, 반대로 너무 유연해요 (미세한 관절 이상)", matches: ["관절 구축", "관절 과다 이완"] },
+    { label: "감기나 중이염을 또래보다 자주 앓아요", matches: ["잦은 중이염·호흡기감염"] },
+    { label: "배꼽이나 사타구니 탈장 수술을 받은 적이 있어요", matches: ["탈장"] },
+    { label: "이목구비가 또래와 다르게 점점 투박해 보여요", matches: ["거친 얼굴 특징"] },
+  ];
+
+  // 위 체크리스트가 가리키는 "정식 증상 이름"만 모아둔 Set. app.js에서
+  // "겹친 증상 중 초기 신호가 있는지"를 빠르게 확인할 때 씁니다.
+  const EARLY_SIGNAL_SYMPTOMS = new Set(
+    EARLY_SIGN_CHECKLIST.flatMap((item) => item.matches)
+  );
+
+  // ---------- 4) 아형별 다학제 진료(MDT) 필수 과 매핑 가이드 ----------
+  // 뮤코다당증은 같은 "MPS"라도 아형(1/2/3/4A/6형)마다 축적되는 GAG
+  // 종류와 주로 영향받는 장기가 달라서, 실제로 협진이 필요한 임상 분과
+  // 조합도 아형마다 다릅니다. DISEASES의 id를 key로 써서, 그 아형에
+  // 매칭됐을 때 2단계 결과 화면(mdtGuide)과 3단계 의료진 리포트
+  // (mdtReportBanner)에 함께 보여줄 "추천 분과 조합"을 담아둔 데이터입니다.
+  // depts 배열의 첫 항목은 모든 아형 공통으로 "소아청소년과(메인 컨트롤
+  // 타워)"이고, 그 뒤로는 각 아형의 symptoms/note에 실제로 적혀 있는
+  // 특징(각막 혼탁 → 안과, 관절 구축·골격 변형 → 정형외과 등)에 맞춰
+  // 구성했습니다. 이 가이드가 없는 질환(MPS 외)은 두 컴포넌트 모두
+  // 자동으로 숨겨집니다.
+  const MDT_DEPT_GUIDE = {
+    mps1: {
+      summary: "각막 혼탁·청력 저하·심장 판막 이상이 함께 나타나는 아형으로, 소아청소년과를 중심으로 안과·이비인후과·심장내과까지 폭넓은 협진이 필요합니다.",
+      depts: [
+        { name: "소아청소년과", role: "메인 컨트롤타워" },
+        { name: "안과", role: "각막 혼탁 정밀검사" },
+        { name: "이비인후과", role: "청력 저하 평가" },
+        { name: "심장내과", role: "심장 판막 정기 검사" },
+      ],
+    },
+    mps2: {
+      summary: "각막 혼탁은 비교적 드물지만 탈장·중이염이 반복되는 아형으로, 소아청소년과를 중심으로 이비인후과·심장내과 등 연계 분과가 필요합니다.",
+      depts: [
+        { name: "소아청소년과", role: "메인 컨트롤타워" },
+        { name: "이비인후과", role: "탈장·중이염 반복 관리" },
+        { name: "심장내과", role: "심장 판막 정기 검사" },
+        { name: "기타 연계 분과", role: "중증도에 따른 신경과 등 추가 협진" },
+      ],
+    },
+    mps3: {
+      summary: "골격 변화보다 발달 지연·행동 문제가 두드러지는 아형으로, 소아청소년과와 소아신경과를 중심으로 한 협진이 핵심입니다.",
+      depts: [
+        { name: "소아청소년과", role: "메인 컨트롤타워" },
+        { name: "소아신경과", role: "발달 지연·행동 문제 관리" },
+        { name: "기타 연계 분과", role: "수면·정서 문제 등 추가 협진" },
+      ],
+    },
+    mps4: {
+      summary: "골격 변형이 두드러지고 지능은 대체로 정상인 아형으로, 소아청소년과를 중심으로 정형외과·이비인후과·안과까지 폭넓은 협진이 필요합니다.",
+      depts: [
+        { name: "소아청소년과", role: "메인 컨트롤타워" },
+        { name: "정형외과", role: "골격 교정 및 정렬" },
+        { name: "이비인후과", role: "청력 저하 평가" },
+        { name: "안과", role: "각막 혼탁 정밀검사" },
+      ],
+    },
+    mps6: {
+      summary: "골격 변형과 관절 구축이 함께 나타나는 아형으로, 소아청소년과를 중심으로 정형외과·안과·심장내과까지 협진이 필요합니다.",
+      depts: [
+        { name: "소아청소년과", role: "메인 컨트롤타워" },
+        { name: "정형외과", role: "관절 구축·골격 변형 관리" },
+        { name: "안과", role: "각막 혼탁 정밀검사" },
+        { name: "심장내과", role: "심장 판막 정기 검사" },
+      ],
+    },
+  };
+
+</script>
+<script>
+  // =====================================================================
+  // app.js — 이 파일 전체가 하는 일
+  // 1) 증상 체크리스트를 화면에 그리고,
+  // 2) 체크된 증상과 DISEASES(질환 데이터, diseases-data.js) 목록을 비교해서
+  //    겹치는 정도가 높은 질환 Top 5를 계산하고,
+  // 3) 1단계(증상 선택) → 2단계(결과 보기) → 3단계(의료진 리포트)로 넘어가는
+  //    화면 전환과, 정보 카드(MPS 비교표 등) 펼치기/접기, 삼성서울병원
+  //    상세 정보 사이드바까지 전부 담당합니다.
+  // React 같은 프레임워크 없이 순수 JS(바닐라 JS)로 DOM을 직접 만들고
+  // 지우는 방식이라, 위에서 아래로 순서대로 읽으면 흐름을 따라갈 수 있어요.
+  // =====================================================================
+
+  // 자주 쓰는 DOM 요소들을 미리 변수로 꺼내둡니다.
+  const form = document.getElementById("symptomForm");       // 증상 체크박스들이 들어있는 폼
+  const resultList = document.getElementById("resultList");   // 분석 결과 카드가 쌓이는 영역
+  const selectedCountEl = document.getElementById("selectedCount"); // "N개 선택됨" 표시
+  const toStep2Btn = document.getElementById("toStep2Btn");   // "결과 보기" 버튼(2단계로 이동)
+
+  // 초진(초기 환자)/정기검진 모드 관련 DOM 요소들
+  const modeFirstVisitBtn = document.getElementById("modeFirstVisitBtn");
+  const modeFollowupBtn = document.getElementById("modeFollowupBtn");
+  const firstVisitReassurance = document.getElementById("firstVisitReassurance");
+  const reportCard = document.getElementById("reportCard");
+  const firstVisitReportCard = document.getElementById("firstVisitReportCard");
+
+  // ---------- 초진/정기검진 모드 ----------
+  // 아직 진단 전이라 "진단 방랑" 중인 가족(초진)과, 이미 진단받고 ERT 등
+  // 정기 치료를 받는 환자/보호자(정기 검진)는 필요한 화면이 다릅니다.
+  // isFirstVisitMode가 true면 (1) 증상 체크리스트가 일상어 중심의 축소판
+  // ("초기 신호 체크리스트")으로 바뀌고, (2) 결과 점수 계산에 MPS 조기
+  // 신호 가중치가 더해지며, (3) 결과·리포트 화면에 안심 문구와 초진 전용
+  // 리포트가 노출됩니다. 기본값은 false(정기 검진 모드)로, 기존 화면과
+  // 완전히 동일하게 시작합니다.
+  let isFirstVisitMode = false;
+
+  // 초진 모드에서 MPS 계열 질환에 더해주는 가산점. EARLY_SIGN_CHECKLIST가
+  // 가리키는 "초기 신호" 증상이 하나라도 겹쳤을 때만 적용됩니다.
+  const EARLY_MODE_MPS_BONUS = 15;
+
+  // ---------- 체크리스트 그리기 ----------
+  // SYMPTOM_GROUPS(diseases-data.js)는 "근골격", "신경·감각" 같은 신체 부위별로
+  // 증상 이름을 묶어놓은 객체입니다. 그룹마다 <fieldset>을 하나씩 만들고,
+  // 그 안에 체크박스(.chip)를 증상 개수만큼 만들어 넣습니다.
+  Object.entries(SYMPTOM_GROUPS).forEach(([groupName, symptoms]) => {
+    const fieldset = document.createElement("fieldset");
+    fieldset.className = "general-symptom-fieldset"; // 초진 모드에서 통째로 숨길 때 쓰는 표식
+    const legend = document.createElement("legend");
+    legend.textContent = groupName; // 예: "근골격 (뼈·관절·근육)"
+    fieldset.appendChild(legend);
+
+    const grid = document.createElement("div");
+    grid.className = "chip-grid"; // 체크박스들을 격자로 배치하는 컨테이너
+
+    symptoms.forEach((symptom) => {
+      // 체크박스 하나 + 글자 하나를 묶어서 알약 모양(.chip) 라벨로 만듭니다.
+      const label = document.createElement("label");
+      label.className = "chip";
+
+      const input = document.createElement("input");
+      input.type = "checkbox";
+      input.name = "symptom";
+      input.value = symptom; // 체크되면 이 증상 이름이 선택값으로 쓰임
+      input.id = "symptom-" + symptom;
+      // 체크/해제할 때마다 "N개 선택됨" 숫자와 버튼 활성화 상태를 갱신
+      input.addEventListener("change", updateSelectedCount);
+
+      const span = document.createElement("span");
+      span.textContent = symptom;
+
+      label.appendChild(input);
+      label.appendChild(span);
+      grid.appendChild(label);
+    });
+
+    fieldset.appendChild(grid);
+    form.appendChild(fieldset);
+  });
+
+  // ---------- 초진 전용 "초기 신호" 체크리스트 그리기 ----------
+  // EARLY_SIGN_CHECKLIST(diseases-data.js)는 딱딱한 의학 용어 대신 보호자가
+  // 바로 이해할 수 있는 일상어 문장으로 적힌 조기 신호 목록입니다. 체크박스
+  // 하나는 실제로는 matches 배열에 적힌 "정식 증상 이름"(위 일반 체크리스트가
+  // 쓰는 이름) 하나 이상과 연결되어 있고, 실제 매칭 계산은 그 정식 이름으로
+  // 그대로 수행됩니다. 평소엔 숨겨뒀다가(hidden) 초진 모드일 때만 보여줍니다.
+  const earlyFieldset = document.createElement("fieldset");
+  earlyFieldset.className = "early-symptom-fieldset";
+  earlyFieldset.hidden = true;
+
+  const earlyLegend = document.createElement("legend");
+  earlyLegend.textContent = "초기 신호 체크리스트 (일상어)";
+  earlyFieldset.appendChild(earlyLegend);
+
+  const earlyGrid = document.createElement("div");
+  earlyGrid.className = "chip-grid";
+
+  EARLY_SIGN_CHECKLIST.forEach((item, idx) => {
+    const label = document.createElement("label");
+    label.className = "chip";
+
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.name = "earlySignal";
+    input.value = String(idx); // EARLY_SIGN_CHECKLIST에서의 인덱스를 값으로 사용
+    input.id = "earlySignal-" + idx;
+    input.addEventListener("change", updateSelectedCount);
+
+    const span = document.createElement("span");
+    span.textContent = item.label;
+
+    label.appendChild(input);
+    label.appendChild(span);
+    earlyGrid.appendChild(label);
+  });
+
+  earlyFieldset.appendChild(earlyGrid);
+  form.appendChild(earlyFieldset);
+
+  // 지금 모드(초진/정기검진)에서 실제로 화면에 보이는 체크박스들의 선택자.
+  function activeSymptomSelector() {
+    return isFirstVisitMode ? 'input[name="earlySignal"]:checked' : 'input[name="symptom"]:checked';
+  }
+
+  // 현재 체크되어 있는 "정식 증상 이름"들만 배열로 뽑아줍니다.
+  // 정기검진 모드: 체크된 symptom 체크박스 값을 그대로 씀(기존 동작과 동일).
+  // 초진 모드: 체크된 earlySignal 체크박스가 가리키는 EARLY_SIGN_CHECKLIST
+  //           항목의 matches 배열(정식 증상 이름들)을 모아 중복 없이 합칩니다.
+  function getSelectedSymptoms() {
+    if (isFirstVisitMode) {
+      const names = new Set();
+      Array.from(form.querySelectorAll('input[name="earlySignal"]:checked')).forEach((el) => {
+        EARLY_SIGN_CHECKLIST[Number(el.value)].matches.forEach((name) => names.add(name));
+      });
+      return Array.from(names);
+    }
+    return Array.from(form.querySelectorAll('input[name="symptom"]:checked')).map((el) => el.value);
+  }
+
+  // 선택된 "체크박스 개수"(모드와 무관하게 사용자가 실제로 누른 개수)를 화면에
+  // 표시하고, 하나도 선택 안 됐으면 "결과 보기" 버튼을 눌러도 다음 단계로
+  // 못 넘어가게 막습니다.
+  function updateSelectedCount() {
+    const n = form.querySelectorAll(activeSymptomSelector()).length;
+    selectedCountEl.textContent = n + "개 선택됨";
+    toStep2Btn.disabled = n === 0;
+  }
+
+  // ---------- 매칭 로직 ----------
+  // 사용자가 고른 증상과 각 질환의 증상 목록을 비교해서, 비슷한 정도를
+  // 점수로 매긴 뒤 상위 5개만 골라 돌려주는 핵심 함수입니다.
+  // 이건 의학적 진단이 아니라 "증상이 얼마나 겹치는지"를 계산하는
+  // 단순 비교 로직이라는 점이 중요합니다(화면에도 안내 문구로 명시됨).
+  function matchDiseases(selectedSymptoms) {
+    const selectedSet = new Set(selectedSymptoms);
+    const results = [];
+
+    DISEASES.forEach((disease) => {
+      const diseaseSet = new Set(disease.symptoms);
+      // 사용자가 고른 증상 중, 이 질환의 증상 목록에도 들어있는 것만 추림
+      const matched = [...selectedSet].filter((s) => diseaseSet.has(s));
+
+      // 하나도 안 겹치면 이 질환은 결과에서 제외
+      if (matched.length === 0) return;
+
+      // coverage: "이 질환이 가진 증상 중 몇 %를 사용자가 체크했는가"
+      const coverage = Math.round((matched.length / diseaseSet.size) * 100);
+      // precision: "사용자가 체크한 증상 중 몇 %가 이 질환과 겹치는가"
+      const precision = selectedSet.size ? Math.round((matched.length / selectedSet.size) * 100) : 0;
+      // 두 지표의 평균을 최종 "참고 유사도" 점수로 사용
+      let score = Math.round((coverage + precision) / 2);
+
+      // ---------- 초진 모드 전용 가중치 ----------
+      // 이 데모 전체가 "뮤코다당증(MPS) 조기 발견"에 초점이 맞춰진 앱이기
+      // 때문에, 초진(진단 방랑) 모드에서는 겹친 증상 중 하나라도
+      // EARLY_SIGNAL_SYMPTOMS(= 초기 신호 체크리스트가 가리키는 정식
+      // 증상들)에 해당하고 그 질환이 뮤코다당증(MPS) 계열이면 점수에
+      // 가산점을 더해줍니다. 아직 진단받지 못한 가족이 MPS 가능성을
+      // 더 빨리 눈치챌 수 있게 하기 위함이며, 다른 질환이나 정기검진
+      // 모드의 계산 방식에는 전혀 영향을 주지 않습니다.
+      if (isFirstVisitMode && disease.category === "뮤코다당증(MPS)") {
+        const hasEarlySignal = matched.some((s) => EARLY_SIGNAL_SYMPTOMS.has(s));
+        if (hasEarlySignal) {
+          score = Math.min(100, score + EARLY_MODE_MPS_BONUS);
+        }
+      }
+
+      results.push({
+        ...disease,                       // 질환의 원래 정보(이름, 과, 설명 등)를 그대로 복사
+        matched_symptoms: matched.sort(), // 겹친 증상 목록(가나다순 정렬)
+        total_symptoms: diseaseSet.size,
+        coverage,
+        precision,
+        score,
+      });
+    });
+
+    // 점수 높은 순으로 정렬한 뒤 상위 5개만 반환
+    results.sort((a, b) => b.score - a.score);
+    return results.slice(0, 5);
+  }
+
+  // ---------- 결과 그리기 ----------
+  // matchDiseases()가 계산한 결과 배열을 받아서, 질환 카드(.disease-card)로
+  // 하나씩 그려 resultList 안에 채워 넣습니다.
+  function renderResults(results) {
+    resultList.innerHTML = ""; // 이전 결과를 비우고 새로 그림
+
+    if (results.length === 0) {
+      // 겹치는 질환이 하나도 없을 때 보여주는 안내 문구
+      resultList.innerHTML = '<p class="empty-state">선택한 증상과 겹치는 질환 정보가 없습니다. 1단계로 돌아가 증상을 다시 선택해보세요.</p>';
+      return;
+    }
+
+    results.forEach((d, idx) => {
+      const card = document.createElement("article");
+      card.className = "disease-card";
+      // 템플릿 리터럴(백틱 문자열)로 카드 내부 HTML을 한 번에 조립합니다.
+      card.innerHTML = `
+        <div class="disease-top">
+          <div class="disease-name"><span class="disease-rank">${idx + 1}</span>${d.name_kr}<span class="en">${d.name_en}</span></div>
+          <div class="score-tag">참고 유사도 ${d.score}%</div>
+        </div>
+        <div class="meter-track"><div class="meter-fill" style="width:${d.score}%"></div></div>
+        <div class="tag-row">
+          <span class="disease-category">${d.category}</span>
+          ${d.lsd ? '<span class="lsd-tag">리소좀 축적 질환</span>' : ""}
+          ${d.skeletal ? '<span class="skeletal-tag">골이형성증</span>' : ""}
+        </div>
+        <span class="dept-tag">관련 진료과 · ${d.dept}</span>
+        <p class="disease-note">${d.note}</p>
+        <p class="matched-line">겹치는 증상 <b>${d.matched_symptoms.length}/${d.total_symptoms}</b> · ${d.matched_symptoms.join(", ")}</p>
+      `;
+      resultList.appendChild(card);
+    });
+  }
+
+  // ---------- SMC 다학제(MDT) 다양성 가이드 ----------
+  // 참고 결과(results) 중 MDT_DEPT_GUIDE(diseases-data.js)에 데이터가 있는
+  // 질환(=MPS 아형) 중 점수가 가장 높은 것 하나를 찾아서 2단계 결과 화면에
+  // 추천 분과 조합 카드를 그립니다. results는 이미 점수 높은 순으로 정렬돼
+  // 있으므로 find()로 찾은 첫 항목이 곧 "매칭률이 가장 높은 MPS 아형"입니다.
+  // 결과에 MPS 아형이 하나도 없으면 카드 전체를 숨깁니다.
+  function renderMdtGuide(results) {
+    const mdtGuide = document.getElementById("mdtGuide");
+    const match = results.find((d) => MDT_DEPT_GUIDE[d.id]);
+
+    if (!match) {
+      mdtGuide.hidden = true;
+      return;
+    }
+
+    const guide = MDT_DEPT_GUIDE[match.id];
+    mdtGuide.hidden = false;
+    document.getElementById("mdtGuideDiseaseName").textContent = match.name_kr;
+    document.getElementById("mdtGuideSummary").textContent = guide.summary;
+    document.getElementById("mdtDeptRow").innerHTML = guide.depts.map((d) => `
+      <span class="mdt-dept-chip"><b>${d.name}</b><span class="mdt-dept-role">${d.role}</span></span>
+    `).join("");
+  }
+
+  // ---------- 초진 전용 "다학제(MDT) 내비게이션 타임라인" ----------
+  // renderMdtGuide와 달리 이 타임라인은 아형마다 내용이 달라지지 않는
+  // "고정된 4단계" 안내라서(body.html에 이미 다 적혀 있음), app.js가
+  // 할 일은 보여줄지 말지만 정하는 겁니다: 초진 모드이면서, 참고 결과
+  // 중에 MDT_DEPT_GUIDE가 있는(=MPS 아형) 질환이 하나라도 있을 때만
+  // 보여줍니다. 정기검진 모드에서는 항상 숨겨져 있습니다.
+  function renderMdtTimeline(results) {
+    const timeline = document.getElementById("mdtTimeline");
+    timeline.hidden = !(isFirstVisitMode && results.some((d) => MDT_DEPT_GUIDE[d.id]));
+  }
+
+  // 마지막으로 계산한 분석 결과를 저장해뒀다가, 3단계 리포트를 만들 때 재사용합니다.
+  let lastResults = [];
+
+  // 선택된 증상으로 매칭을 돌리고, 그 결과를 화면에 그리는 한 쌍의 동작을 묶은 함수
+  function runAnalysis() {
+    lastResults = matchDiseases(getSelectedSymptoms());
+    renderResults(lastResults);
+    renderMdtGuide(lastResults);
+    renderMdtTimeline(lastResults);
+  }
+
+  // 체크박스를 전부 해제하고 결과 영역도 초기 안내 문구로 되돌립니다.
+  function resetAll() {
+    form.querySelectorAll('input[name="symptom"], input[name="earlySignal"]').forEach((el) => { el.checked = false; });
+    updateSelectedCount();
+    resultList.innerHTML = '<p class="empty-state">증상을 선택하고 "결과 보기"를 눌러보세요.</p>';
+    lastResults = [];
+    document.getElementById("mdtGuide").hidden = true; // 다학제 가이드 카드도 함께 초기화
+    document.getElementById("mdtTimeline").hidden = true; // 다학제 내비게이션 타임라인도 함께 초기화
+  }
+
+  document.getElementById("resetBtn").addEventListener("click", resetAll);
+
+  // ---------- 초진/정기검진 모드 전환 ----------
+  // 토글 버튼을 누르면: (1) 버튼 자체의 활성 표시를 바꾸고, (2) 일반
+  // 증상 그룹 fieldset들과 초진 전용 fieldset을 서로 숨김/표시로 맞바꾸고,
+  // (3) 모드가 바뀌면 이전에 체크해둔 것과 분석 결과가 뒤섞이지 않도록
+  // 전부 초기화합니다.
+  function setPatientMode(firstVisit) {
+    isFirstVisitMode = firstVisit;
+
+    modeFirstVisitBtn.classList.toggle("active", firstVisit);
+    modeFirstVisitBtn.setAttribute("aria-pressed", String(firstVisit));
+    modeFollowupBtn.classList.toggle("active", !firstVisit);
+    modeFollowupBtn.setAttribute("aria-pressed", String(!firstVisit));
+
+    form.querySelectorAll(".general-symptom-fieldset").forEach((el) => { el.hidden = firstVisit; });
+    earlyFieldset.hidden = !firstVisit;
+
+    resetAll();
+  }
+
+  modeFirstVisitBtn.addEventListener("click", () => setPatientMode(true));
+  modeFollowupBtn.addEventListener("click", () => setPatientMode(false));
+
+  // ---------- 3단계 위자드 ----------
+  // 화면은 1(증상 선택)·2(결과)·3(리포트) 세 단계로 나뉘어 있고,
+  // data-step 속성 값으로 어느 단계인지 구분합니다. goToStep()은
+  // 요청받은 단계만 보이게(hidden=false) 하고 나머지는 숨기는 역할입니다.
+  const wizardSteps = Array.from(document.querySelectorAll(".wizard-step"));
+  const stepDots = Array.from(document.querySelectorAll(".step-dot")); // 상단의 진행 표시 점
+
+  function goToStep(step) {
+    wizardSteps.forEach((el) => { el.hidden = Number(el.dataset.step) !== step; });
+    stepDots.forEach((dot) => {
+      const dotStep = Number(dot.dataset.step);
+      dot.classList.toggle("active", dotStep === step);   // 현재 단계 점은 강조
+      dot.classList.toggle("done", dotStep < step);        // 지나온 단계 점은 완료 표시
+    });
+    // 단계가 바뀌면 위자드 영역 맨 위로 자동 스크롤
+    document.getElementById("wizard").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  // 각 버튼 클릭에 맞는 단계 전환 동작을 연결합니다.
+  document.getElementById("toStep2Btn").addEventListener("click", () => {
+    runAnalysis(); // 2단계로 가기 전에 분석을 한 번 실행
+    firstVisitReassurance.hidden = !isFirstVisitMode; // 초진 모드일 때만 안심 문구 노출
+    goToStep(2);
+  });
+  document.getElementById("toStep1Btn").addEventListener("click", () => goToStep(1));
+  document.getElementById("toStep3Btn").addEventListener("click", () => {
+    buildReport(); // 3단계로 가기 전에 리포트 내용을 채움
+    goToStep(3);
+  });
+  document.getElementById("toStep2FromReportBtn").addEventListener("click", () => goToStep(2));
+  document.getElementById("restartBtn").addEventListener("click", () => {
+    resetAll();
+    goToStep(1);
+  });
+
+  // ---------- 의료진 리포트 ----------
+  // 3단계에서 보여주는, 진료실에서 보여주기 좋은 요약 리포트를 조립합니다.
+  const printReportBtn = document.getElementById("printReportBtn");
+
+  // 2단계의 renderMdtGuide()와 같은 MDT_DEPT_GUIDE 데이터를 재사용해서,
+  // 리포트 상단에 "다학제 접근이 필요한 케이스" 요약 문구와 분과별
+  // 체크리스트(☐ 표시)를 넣어줍니다. 여러 과 선생님이 한 장을 돌려
+  // 보며 자기 분과만 바로 찾아볼 수 있게 하기 위함입니다. MPS 아형이
+  // 결과에 없으면 배너 전체를 숨깁니다.
+  function renderMdtReportBlock() {
+    const banner = document.getElementById("mdtReportBanner");
+    const match = lastResults.find((d) => MDT_DEPT_GUIDE[d.id]);
+
+    if (!match) {
+      banner.hidden = true;
+      return;
+    }
+
+    const guide = MDT_DEPT_GUIDE[match.id];
+    banner.hidden = false;
+
+    const deptNames = guide.depts.map((d) => d.name).join("/");
+    document.getElementById("mdtReportSummary").textContent =
+      `본 환자는 아형별 특성상 [${deptNames}] 등 다학제적(MDT) 접근이 다양하게 연계되는 케이스입니다.`;
+
+    document.getElementById("mdtReportDeptChecklist").innerHTML = guide.depts.map((d) => `
+      <span class="mdt-check-item"><span class="mdt-check-box" aria-hidden="true"></span>${d.name} · ${d.role}</span>
+    `).join("");
+  }
+
+  function buildReport() {
+    // 초진 모드면 기존 리포트 대신 초진 전용 "예비 스캔 리포트"를 채우고,
+    // 두 리포트 카드 중 해당하는 쪽만 보이게 전환합니다.
+    if (isFirstVisitMode) {
+      reportCard.hidden = true;
+      firstVisitReportCard.hidden = false;
+      buildFirstVisitReport();
+      return;
+    }
+    reportCard.hidden = false;
+    firstVisitReportCard.hidden = true;
+    renderMdtReportBlock();
+
+    const symptoms = getSelectedSymptoms();
+
+    // 오늘 날짜를 "2026년 10월 6일" 같은 한국어 형식으로 표시
+    document.getElementById("reportDate").textContent = new Date().toLocaleDateString("ko-KR", {
+      year: "numeric", month: "long", day: "numeric",
+    });
+    document.getElementById("reportSymptomCount").textContent = symptoms.length;
+    document.getElementById("reportSymptoms").textContent = symptoms.length
+      ? symptoms.join(", ")
+      : "선택된 증상이 없습니다.";
+
+    const list = document.getElementById("reportList");
+    list.innerHTML = "";
+
+    if (lastResults.length === 0) {
+      list.innerHTML = "<li>참고할 후보 질환이 없습니다. 증상을 선택하고 먼저 분석해보세요.</li>";
+    } else {
+      // 2단계에서 계산해둔 lastResults(상위 5개)를 그대로 리포트 목록으로 재사용
+      lastResults.forEach((d, idx) => {
+        const li = document.createElement("li");
+        // 리소좀 축적 질환/골이형성증이면 각각 다른 색의 태그를 붙여줌
+        const tag = d.lsd
+          ? `<span class="report-item-tag" style="color:var(--accent-strong)">리소좀 축적 질환</span>`
+          : d.skeletal
+          ? `<span class="report-item-tag" style="color:var(--bone)">골이형성증</span>`
+          : "";
+        li.innerHTML = `
+          <div class="report-item-top">
+            <span class="report-rank-badge">${idx + 1}순위 의심</span>
+            <span class="report-item-score">참고 유사도 ${d.score}%</span>
+          </div>
+          <div class="report-item-name"><b>${d.name_kr}</b><span class="report-en">${d.name_en}</span>${tag}</div>
+          <div class="report-item-meta">관련 진료과 · ${d.dept}</div>
+          <div class="report-item-symptoms">겹치는 증상: ${d.matched_symptoms.join(", ")} (${d.matched_symptoms.length}/${d.total_symptoms})</div>
+        `;
+        list.appendChild(li);
+      });
+    }
+  }
+
+  // ---------- 초진 전용 "예비 스캔 리포트" ----------
+  // 아직 진단받지 못한 가족이 소아과·정형외과·이비인후과·안과 등 처음
+  // 만나는 의료진에게 10초 안에 보여줄 수 있도록, 기존 의료진 리포트보다
+  // 훨씬 간결한 한 장짜리 레이아웃으로 채워 넣습니다. firstVisitReportCard는
+  // reportCard와 똑같이 .report-card 클래스를 쓰고 있어서, 인쇄할 때
+  // 다른 요소를 숨기는 기존 CSS 규칙(@media print)이 그대로 적용됩니다.
+  function buildFirstVisitReport() {
+    const checkedLabels = Array.from(form.querySelectorAll('input[name="earlySignal"]:checked'))
+      .map((el) => EARLY_SIGN_CHECKLIST[Number(el.value)].label);
+
+    document.getElementById("firstVisitReportDate").textContent = new Date().toLocaleDateString("ko-KR", {
+      year: "numeric", month: "long", day: "numeric",
+    });
+    document.getElementById("firstVisitReportSignals").textContent = checkedLabels.length
+      ? checkedLabels.join(" / ")
+      : "체크된 초기 신호가 없습니다.";
+
+    // 2단계 mdtTimeline과 동일한 조건(MPS 아형이 결과에 있을 때)으로
+    // 리포트용 "다학제 검사 순서 가이드" 블록을 보여줄지 정합니다.
+    document.getElementById("mdtReportTimelineBlock").hidden =
+      !lastResults.some((d) => MDT_DEPT_GUIDE[d.id]);
+
+    const list = document.getElementById("firstVisitReportList");
+    list.innerHTML = "";
+
+    if (lastResults.length === 0) {
+      list.innerHTML = "<li>참고할 후보 질환이 없습니다. 초기 신호를 체크하고 먼저 분석해보세요.</li>";
+      return;
+    }
+
+    // MPS 계열을 맨 위로 올려서, 의료진이 가장 먼저 확인해야 할 후보가
+    // 한눈에 보이게 합니다(점수 재계산이 아니라 "표시 순서"만 조정).
+    const sorted = [...lastResults].sort((a, b) => {
+      const aMps = a.category === "뮤코다당증(MPS)" ? 1 : 0;
+      const bMps = b.category === "뮤코다당증(MPS)" ? 1 : 0;
+      if (aMps !== bMps) return bMps - aMps;
+      return b.score - a.score;
+    });
+
+    sorted.forEach((d, idx) => {
+      const li = document.createElement("li");
+      const mpsFlag = d.category === "뮤코다당증(MPS)"
+        ? '<span class="report-item-tag first-visit-mps-flag">MPS 조기 선별 주의</span>'
+        : "";
+      li.innerHTML = `
+        <div class="report-item-top">
+          <span class="report-rank-badge">${idx + 1}순위 의심</span>
+          <span class="report-item-score">참고 유사도 ${d.score}%</span>
+        </div>
+        <div class="report-item-name"><b>${d.name_kr}</b><span class="report-en">${d.name_en}</span>${mpsFlag}</div>
+        <div class="report-item-meta">관련 진료과 · ${d.dept}</div>
+        <div class="report-item-symptoms">겹치는 증상: ${d.matched_symptoms.join(", ")} (${d.matched_symptoms.length}/${d.total_symptoms})</div>
+      `;
+      list.appendChild(li);
+    });
+  }
+
+  // "인쇄하기" 버튼은 브라우저의 기본 인쇄 기능(window.print)을 그대로 호출
+  printReportBtn.addEventListener("click", () => window.print());
+  document.getElementById("printFirstVisitReportBtn").addEventListener("click", () => window.print());
+
+  // ---------- 정보 토글 (MPS / 거점병원 / LSD / 골이형성증, 한 번에 하나만) ----------
+  // 헤더에 있는 4개의 "~ 보기" 버튼과, 각 버튼이 펼치는 정보 섹션을 짝지어둔 목록입니다.
+  const infoToggles = [
+    { btn: document.getElementById("mpsToggleBtn"), section: document.getElementById("mpsCompare"), label: "MPS 아형별 비교" },
+    { btn: document.getElementById("hospitalToggleBtn"), section: document.getElementById("hospitalSection"), label: "희귀질환 거점병원" },
+    { btn: document.getElementById("lsdToggleBtn"), section: document.getElementById("lsdSection"), label: "리소좀 축적 질환" },
+    { btn: document.getElementById("skeletalToggleBtn"), section: document.getElementById("skeletalSection"), label: "골이형성증" },
+  ];
+
+  // target 섹션을 펼치고 나머지는 전부 접는 "아코디언" 동작.
+  // 같은 버튼을 다시 누르면(이미 펼쳐진 상태라면) 접기만 하고 끝냅니다.
+  function openInfoToggle(target) {
+    const willShow = target.section.hidden; // 지금 숨겨져 있던 섹션이면 펼치려는 것
+
+    infoToggles.forEach((item) => {
+      const shouldShow = willShow && item === target; // 펼칠 대상은 target 하나뿐
+      item.section.hidden = !shouldShow;
+      item.btn.setAttribute("aria-expanded", String(shouldShow));
+      item.btn.textContent = `${item.label} ${shouldShow ? "접기" : "보기"}`; // 버튼 글자도 "보기"/"접기"로 전환
+    });
+
+    // 정보 카드를 펼치는 동안은 증상 선택 등 위자드 영역을 숨겨서 보기 편하게 합니다.
+    document.getElementById("wizard").hidden = willShow;
+
+    if (willShow) {
+      target.section.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }
+
+  infoToggles.forEach((item) => {
+    item.btn.addEventListener("click", () => openInfoToggle(item));
+  });
+
+  // ---------- 삼성서울병원 상세 정보 사이드바 (터치 시 우측 슬라이드) ----------
+  // 거점병원 목록에서 "삼성서울병원"을 누르면, 화면 오른쪽에서 추천 분과·예약
+  // 링크 등을 보여주는 사이드 드로어(drawer)가 슬라이드로 열립니다.
+  const samsungHospitalBtn = document.getElementById("samsungHospital");
+  const samsungDrawer = document.getElementById("samsungDrawer");
+  const samsungDrawerBackdrop = document.getElementById("samsungDrawerBackdrop"); // 뒤쪽을 어둡게 덮는 배경
+  const samsungDrawerClose = document.getElementById("samsungDrawerClose");
+
+  function openSamsungDrawer() {
+    samsungDrawer.classList.add("open");
+    samsungDrawer.setAttribute("aria-hidden", "false");
+    samsungDrawerBackdrop.hidden = false;
+    // hidden을 막 풀어준 다음 프레임에 open 클래스를 붙여야 CSS 트랜지션(페이드인)이 자연스럽게 재생됨
+    requestAnimationFrame(() => samsungDrawerBackdrop.classList.add("open"));
+    samsungHospitalBtn.setAttribute("aria-expanded", "true");
+    samsungHospitalBtn.classList.add("drawer-open");
+  }
+
+  function closeSamsungDrawer() {
+    samsungDrawer.classList.remove("open");
+    samsungDrawer.setAttribute("aria-hidden", "true");
+    samsungDrawerBackdrop.classList.remove("open");
+    samsungHospitalBtn.setAttribute("aria-expanded", "false");
+    samsungHospitalBtn.classList.remove("drawer-open");
+    // 배경 페이드아웃 트랜지션이 끝난 뒤에야 완전히 hidden 처리(끊기지 않고 자연스럽게 사라지도록)
+    samsungDrawerBackdrop.addEventListener("transitionend", () => {
+      if (!samsungDrawerBackdrop.classList.contains("open")) samsungDrawerBackdrop.hidden = true;
+    }, { once: true });
+  }
+
+  // 버튼을 누를 때마다 열림/닫힘 상태를 토글
+  samsungHospitalBtn.addEventListener("click", () => {
+    const isOpen = samsungDrawer.classList.contains("open");
+    if (isOpen) {
+      closeSamsungDrawer();
+    } else {
+      openSamsungDrawer();
+    }
+  });
+
+  // 닫기 버튼, 배경 클릭, Esc 키 세 가지 방법으로 모두 드로어를 닫을 수 있게 함
+  samsungDrawerClose.addEventListener("click", closeSamsungDrawer);
+  samsungDrawerBackdrop.addEventListener("click", closeSamsungDrawer);
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && samsungDrawer.classList.contains("open")) closeSamsungDrawer();
+  });
+
+  // ---------- 초기 실행 ----------
+  // 페이지를 처음 열면 선택된 증상이 없는 상태로 시작하므로,
+  // "0개 선택됨" 표시와 함께 빈 분석 결과를 한 번 그려둡니다.
+  updateSelectedCount();
+  runAnalysis();
+
+</script>
+</body>
+</html>
