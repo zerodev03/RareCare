@@ -6,7 +6,7 @@
 
 ## 🔗 바로가기 링크
 * **클로드 아티팩트 원본 실행:** [RareCare Artifact 열기](https://claude.ai/artifact/S7g1za8cFj4Lsp6F5hxD5A#no_universal_links)
-* **개발자 깃허브 프로필:** [zerodev03 GitHub]([https://github.com](https://github.com/zerodev03))
+* **개발자 깃허브 프로필:** [zerodev03 GitHub](https://github.com/zerodev03)
 * **웹페이지 바로가기:** [RareCare Web 실행](https://claude.ai/artifact/S7g1za8cFj4Lsp6F5hxD5A#no_universal_links)
 
 ---
